@@ -32,6 +32,9 @@ properties/5/replication_mode = 2
 properties/6/path = NodePath(".:work")
 properties/6/spawn = true
 properties/6/replication_mode = 2
+properties/7/path = NodePath(".:watching_cameras")
+properties/7/spawn = true
+properties/7/replication_mode = 2
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_server"]
 properties/0/path = NodePath(".:held_tool")
@@ -49,6 +52,9 @@ properties/3/replication_mode = 2
 properties/4/path = NodePath(".:tool_state")
 properties/4/spawn = true
 properties/4/replication_mode = 2
+properties/5/path = NodePath(".:trapped")
+properties/5/spawn = true
+properties/5/replication_mode = 2
 
 [node name="Player" type="CharacterBody3D"]
 collision_layer = 2
@@ -68,7 +74,7 @@ near = 0.05
 
 [node name="Interact" type="RayCast3D" parent="Head"]
 target_position = Vector3(0, 0, -3)
-collision_mask = 21
+collision_mask = 29
 collide_with_areas = true
 
 [node name="Hand" type="Node3D" parent="Head"]

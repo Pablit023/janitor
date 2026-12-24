@@ -1,8 +1,15 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scenes/game/game.gd" id="1_game"]
-[ext_resource type="PackedScene" path="res://scenes/maps/mall/mall.tscn" id="2_mall"]
 [ext_resource type="Script" path="res://scenes/hud/hud.gd" id="3_hud"]
+[ext_resource type="Script" path="res://scenes/game/systems/economy.gd" id="sys_economy"]
+[ext_resource type="Script" path="res://scenes/game/systems/chores.gd" id="sys_chores"]
+[ext_resource type="Script" path="res://scenes/game/systems/boss.gd" id="sys_boss"]
+[ext_resource type="Script" path="res://scenes/game/systems/customers.gd" id="sys_customers"]
+[ext_resource type="Script" path="res://scenes/game/systems/crime.gd" id="sys_crime"]
+[ext_resource type="Script" path="res://scenes/game/systems/haunting.gd" id="sys_haunting"]
+[ext_resource type="Script" path="res://scenes/game/systems/spirits.gd" id="sys_spirits"]
+[ext_resource type="Script" path="res://scenes/game/systems/betrayal.gd" id="sys_betrayal"]
 
 [sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_game"]
 sky_top_color = Color(0.36, 0.55, 0.82, 1)
@@ -51,15 +58,18 @@ properties/1/replication_mode = 1
 properties/2/path = NodePath(".:cleaned")
 properties/2/spawn = true
 properties/2/replication_mode = 2
-properties/3/path = NodePath(".:total_cleanables")
+properties/3/path = NodePath("Crime:stolen")
 properties/3/spawn = true
 properties/3/replication_mode = 2
-properties/4/path = NodePath(".:stolen")
+properties/4/path = NodePath("Crime:inside")
 properties/4/spawn = true
 properties/4/replication_mode = 2
-properties/5/path = NodePath(".:thieves_inside")
+properties/5/path = NodePath("Haunting:dread")
 properties/5/spawn = true
 properties/5/replication_mode = 2
+properties/6/path = NodePath("Haunting:active_count")
+properties/6/spawn = true
+properties/6/replication_mode = 2
 
 [node name="Game" type="Node3D"]
 script = ExtResource("1_game")
@@ -73,19 +83,53 @@ light_color = Color(1, 0.96, 0.88, 1)
 shadow_enabled = true
 directional_shadow_max_distance = 70.0
 
-[node name="Map" parent="." instance=ExtResource("2_mall")]
-
 [node name="Players" type="Node3D" parent="."]
 
 [node name="Thieves" type="Node3D" parent="."]
+
+[node name="Customers" type="Node3D" parent="."]
+
+[node name="Haunts" type="Node3D" parent="."]
 
 [node name="PlayerSpawner" type="MultiplayerSpawner" parent="."]
 _spawnable_scenes = PackedStringArray("res://scenes/player/player.tscn")
 spawn_path = NodePath("../Players")
 
 [node name="ThiefSpawner" type="MultiplayerSpawner" parent="."]
-_spawnable_scenes = PackedStringArray("res://scenes/thief/thief.tscn")
+_spawnable_scenes = PackedStringArray("res://scenes/npc/thief.tscn")
 spawn_path = NodePath("../Thieves")
+
+[node name="CustomerSpawner" type="MultiplayerSpawner" parent="."]
+_spawnable_scenes = PackedStringArray("res://scenes/npc/customer.tscn")
+spawn_path = NodePath("../Customers")
+
+[node name="HauntSpawner" type="MultiplayerSpawner" parent="."]
+_spawnable_scenes = PackedStringArray("res://scenes/npc/haunt.tscn")
+spawn_path = NodePath("../Haunts")
+
+[node name="Economy" type="Node" parent="."]
+script = ExtResource("sys_economy")
+
+[node name="Chores" type="Node" parent="."]
+script = ExtResource("sys_chores")
+
+[node name="Boss" type="Node" parent="."]
+script = ExtResource("sys_boss")
+
+[node name="CustomerFlow" type="Node" parent="."]
+script = ExtResource("sys_customers")
+
+[node name="Crime" type="Node" parent="."]
+script = ExtResource("sys_crime")
+
+[node name="Haunting" type="Node" parent="."]
+script = ExtResource("sys_haunting")
+
+[node name="Spirits" type="Node" parent="."]
+script = ExtResource("sys_spirits")
+
+[node name="Betrayal" type="Node" parent="."]
+script = ExtResource("sys_betrayal")
 
 [node name="StateSync" type="MultiplayerSynchronizer" parent="."]
 replication_interval = 0.2

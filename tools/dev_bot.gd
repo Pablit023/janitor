@@ -27,12 +27,12 @@ func _process(delta: float) -> void:
 	if _log_timer <= 0.0:
 		_log_timer = 1.0
 		var puddles: int = 0
-		for puddle: Puddle in game.puddles():
+		for puddle: Puddle in game.chores.puddles():
 			if puddle.is_active():
 				puddles += 1
 		print("[bot %s] fase=%s t=%.0f limpio=%d/%d robos=%d ladrones=%d charcos=%d fantasma=%s herramienta=%s" % [
 			Network.local_name, ShiftRules.Phase.keys()[game.phase], game.time_left, game.cleaned,
-			game.total_cleanables, game.stolen, game.thieves_inside, puddles, me.is_ghost if me else "-",
+			game.plan.quota, game.crime.stolen, game.crime.inside, puddles, me.is_ghost if me else "-",
 			ToolKind.display_name(me.held_tool, me.tool_state) if me else "-"])
 	_shot_timer -= delta
 	if _shot_timer <= 0.0 and DisplayServer.get_name() != "headless":
@@ -56,21 +56,21 @@ func _do_day(game: Game, me: Player) -> void:
 		for pickup: ToolPickup in get_tree().get_nodes_in_group("tool_pickups"):
 			if pickup.available and _dirty_for(game, pickup.kind) != null:
 				me.global_position = pickup.global_position + Vector3(0, 0.1, 1.0)
-				game.call_server("request_pickup", [game.get_path_to(pickup)])
+				game.chores.ask("request_pickup", [game.get_path_to(pickup)])
 				return
 		return
 	var target: Cleanable = _dirty_for(game, me.held_tool)
 	if target == null:
-		game.call_server("request_drop")
+		game.chores.ask("request_drop")
 		return
 	if target.kind == Cleanable.Kind.STAIN and me.tool_state == ToolKind.MopState.DIRTY:
 		_dunk(game, me)
 		return
 	me.global_position = target.global_position + target.global_basis * Vector3(0, 0.1, 1.3)
 	if target.kind == Cleanable.Kind.TOILET:
-		game.call_server("request_pump", [game.get_path_to(target)])
+		game.chores.ask("request_pump", [game.get_path_to(target)])
 	else:
-		game.call_server("request_scrub", [game.get_path_to(target), target.dirty_point(), WORK_EVERY])
+		game.chores.ask("request_scrub", [game.get_path_to(target), target.dirty_point(), WORK_EVERY])
 
 
 func _do_night(game: Game, me: Player) -> void:
@@ -79,12 +79,12 @@ func _do_night(game: Game, me: Player) -> void:
 		return
 	if me.held_tool != ToolKind.Kind.MOP:
 		if me.held_tool != ToolKind.Kind.NONE:
-			game.call_server("request_drop")
+			game.chores.ask("request_drop")
 			return
 		for pickup: ToolPickup in get_tree().get_nodes_in_group("tool_pickups"):
 			if pickup.available and pickup.kind == ToolKind.Kind.MOP:
 				me.global_position = pickup.global_position + Vector3(0, 0.1, 1.0)
-				game.call_server("request_pickup", [game.get_path_to(pickup)])
+				game.chores.ask("request_pickup", [game.get_path_to(pickup)])
 				return
 		_night_trap_done = true
 		return
@@ -94,20 +94,20 @@ func _do_night(game: Game, me: Player) -> void:
 	# Un charco en mitad del pasillo, por donde pasan los ladrones.
 	var spot := Vector3(-16.0 + (multiplayer.get_unique_id() % 5) * 4.0, 0.0, 1.0)
 	me.global_position = spot + Vector3(0, 0.1, 1.5)
-	game.call_server("request_wet_floor", [spot, 0.5])
-	if game.is_wet_at(spot):
+	game.chores.ask("request_wet_floor", [spot, 0.5])
+	if game.chores.is_wet_at(spot):
 		_night_trap_done = true
 
 
 func _dunk(game: Game, me: Player) -> void:
 	var bucket: Bucket = game.map.buckets()[0]
 	me.global_position = bucket.global_position + Vector3(0, 0.1, 1.0)
-	game.call_server("request_dunk", [game.get_path_to(bucket)])
+	game.chores.ask("request_dunk", [game.get_path_to(bucket)])
 
 
 func _dirty_for(game: Game, tool: ToolKind.Kind) -> Cleanable:
-	for cleanable: Cleanable in game.map.cleanables():
-		if cleanable.accepts(tool):
+	for cleanable: Cleanable in game.map.cleanables() + game.chores.spills():
+		if cleanable.is_pending() and cleanable.accepts(tool):
 			return cleanable
 	return null
 

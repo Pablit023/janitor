@@ -6,7 +6,8 @@ extends Control
 
 const HELP_ACTIONS: Array = [
 	["move_forward", "andar"], ["sprint", "correr"], ["jump", "saltar"], ["interact", "coger"], ["use", "usar"],
-	["drop", "soltar"], ["flashlight", "linterna"], ["walkie", "walkie"], ["revive", "revivir"],
+	["drop", "soltar"], ["flashlight", "linterna"], ["walkie", "walkie"], ["mischief", "trampas"],
+	["accuse", "denunciar"], ["revive", "revivir"],
 ]
 
 const PANEL_WIDTH: int = 430
@@ -19,6 +20,8 @@ var _host_button: Button
 var _join_button: Button
 var _quick_check: CheckBox
 var _traitor_check: CheckBox
+var _map_option: OptionButton
+var _hat_option: OptionButton
 var _player_list: ItemList
 var _start_button: Button
 var _leave_button: Button
@@ -83,12 +86,22 @@ func _build_ui() -> void:
 	box.add_theme_constant_override("separation", 9)
 	margin.add_child(box)
 
-	_section(box, "TU NOMBRE")
+	_section(box, "TU NOMBRE Y TU GORRO")
 	_name_edit = LineEdit.new()
 	_name_edit.placeholder_text = "Tu nombre"
 	_name_edit.max_length = Network.MAX_NAME_LENGTH
 	_name_edit.text = Network.local_name
-	box.add_child(_name_edit)
+	_name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 8)
+	box.add_child(name_row)
+	name_row.add_child(_name_edit)
+	_hat_option = OptionButton.new()
+	_hat_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_hat_option.clip_text = true
+	name_row.add_child(_hat_option)
+	_fill_hats()
+	_hat_option.item_selected.connect(func(index: int) -> void: Settings.set_value("hat", Hats.CATALOG.keys()[index]))
 
 	_host_button = _make_button("Crear partida", box, _on_host_pressed, true)
 
@@ -104,22 +117,29 @@ func _build_ui() -> void:
 	join_row.add_child(_address_edit)
 	_join_button = _make_button("Unirse", join_row, _on_join_pressed)
 
+	_section(box, "LA PARTIDA (LO ELIGE EL ANFITRIÓN)")
+	_map_option = OptionButton.new()
+	for id: String in GameMap.CATALOG:
+		_map_option.add_item(GameMap.CATALOG[id]["name"])
+	_map_option.item_selected.connect(func(_index: int) -> void: _update_settings())
+	box.add_child(_map_option)
 	_quick_check = CheckBox.new()
 	_quick_check.text = "Partida rápida (2 minutos por fase, para probar)"
 	_quick_check.toggled.connect(func(_on: bool) -> void: _update_settings())
 	box.add_child(_quick_check)
 
 	_traitor_check = CheckBox.new()
-	_traitor_check.text = "Traidor (todavía no implementado)"
-	_traitor_check.disabled = true
+	_traitor_check.text = "Puede haber un traidor (con 3 o 4 jugadores)"
+	_traitor_check.button_pressed = Network.settings.get("traitor", true)
+	_traitor_check.toggled.connect(func(_on: bool) -> void: _update_settings())
 	box.add_child(_traitor_check)
 
 	_section(box, "JUGADORES EN LA SALA")
 	_player_list = ItemList.new()
-	_player_list.custom_minimum_size = Vector2(0, 104)
+	_player_list.custom_minimum_size = Vector2(0, 92)
 	box.add_child(_player_list)
 
-	_start_button = _make_button("Empezar el turno", box, _on_start_pressed, true)
+	_start_button = _make_button("Empezar la semana", box, _on_start_pressed, true)
 	_leave_button = _make_button("Salir de la sala", box, _on_leave_pressed)
 
 	_status_label = Label.new()
@@ -259,7 +279,10 @@ func _refresh() -> void:
 	_join_button.disabled = online
 	_name_edit.editable = not online
 	_address_edit.editable = not online
+	_hat_option.disabled = online
 	_quick_check.disabled = online and not is_host
+	_traitor_check.disabled = online and not is_host
+	_map_option.disabled = online and not is_host
 	_leave_button.visible = online
 	_start_button.visible = is_host
 	_start_button.disabled = Network.players.is_empty()
@@ -280,9 +303,22 @@ func _refresh() -> void:
 		_on_start_pressed.call_deferred()
 
 
+## Los gorros que aún no se han ganado salen apagados, con lo que falta para conseguirlos.
+func _fill_hats() -> void:
+	var shifts: int = Settings.value("shifts_survived")
+	var weeks: int = Settings.value("weeks_completed")
+	for id: String in Hats.CATALOG:
+		var missing: String = Hats.requirement(id, shifts, weeks)
+		_hat_option.add_item(Hats.CATALOG[id]["name"] + ("" if missing.is_empty() else " (%s)" % missing))
+		_hat_option.set_item_disabled(_hat_option.item_count - 1, not missing.is_empty())
+	_hat_option.select(maxi(Hats.CATALOG.keys().find(Settings.value("hat")), 0))
+
+
 func _update_settings() -> void:
 	var seconds: float = Network.QUICK_PHASE_SECONDS if _quick_check.button_pressed else Network.NORMAL_PHASE_SECONDS
 	Network.settings["phase_seconds"] = seconds
+	Network.settings["traitor"] = _traitor_check.button_pressed
+	Network.settings["map"] = GameMap.CATALOG.keys()[maxi(_map_option.selected, 0)]
 
 
 func _on_host_pressed() -> void:
@@ -325,6 +361,8 @@ func _apply_command_line() -> void:
 			_name_edit.text = arg.trim_prefix("--name=")
 		elif arg == "--quick":
 			_quick_check.button_pressed = true
+		elif arg.begins_with("--map="):
+			_map_option.select(maxi(GameMap.CATALOG.keys().find(arg.trim_prefix("--map=")), 0))
 		elif arg.begins_with("--autostart="):
 			_autostart_players = arg.trim_prefix("--autostart=").to_int()
 		elif arg == "--bot" and not get_tree().root.has_node("DevBot"):

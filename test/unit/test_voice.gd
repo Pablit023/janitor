@@ -49,3 +49,8 @@ func test_los_fantasmas_se_oyen_claro_entre_ellos() -> void:
 
 func test_un_fantasma_oye_a_los_vivos_cercanos_pero_no_su_walkie() -> void:
 	assert_eq(VoiceRouting.route(false, true, true, true, true), VoiceRouting.PROXIMITY)
+
+
+func test_la_megafonia_llega_a_todos_menos_si_la_usa_un_fantasma() -> void:
+	assert_eq(VoiceRouting.route(false, false, false, false, false, true), VoiceRouting.MEGAPHONE)
+	assert_eq(VoiceRouting.route(true, false, false, true, false, true), VoiceRouting.NONE)

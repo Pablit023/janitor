@@ -2,6 +2,7 @@
 class_name Lamp
 extends Node3D
 ## Lámpara del techo. De día todas encendidas; de noche solo las de emergencia, en rojo y flojas.
+## Desde el cuadro de luces se puede dejar una zona encendida de noche, o quedarse todo a oscuras.
 ## Los fantasmas pueden hacerlas parpadear.
 
 const DAY_ENERGY: float = 2.2
@@ -21,6 +22,8 @@ const FLICKER_STEP_SECONDS: float = 0.08
 var _light: OmniLight3D
 var _bulb_material: StandardMaterial3D
 var _night: bool = false
+var _lit_at_night: bool = false
+var _powered: bool = true
 
 
 func _ready() -> void:
@@ -30,8 +33,10 @@ func _ready() -> void:
 		add_to_group("lamps")
 
 
-func set_night(is_night: bool) -> void:
+func set_night(is_night: bool, lit: bool = false, powered: bool = true) -> void:
 	_night = is_night
+	_lit_at_night = lit
+	_powered = powered
 	_apply(_base_on())
 
 
@@ -51,14 +56,14 @@ func flicker() -> void:
 
 
 func _base_on() -> bool:
-	return emergency or not _night
+	return _powered and (emergency or not _night or _lit_at_night)
 
 
 func _apply(on: bool) -> void:
 	if _light == null:
 		return
 	_light.visible = on
-	var red_alert: bool = _night and emergency
+	var red_alert: bool = _night and emergency and not _lit_at_night
 	_light.light_color = Color(1.0, 0.5, 0.4) if red_alert else Color(1.0, 0.95, 0.85)
 	_light.light_energy = EMERGENCY_ENERGY if red_alert else DAY_ENERGY
 	_bulb_material.emission_enabled = on

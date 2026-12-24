@@ -6,6 +6,9 @@ extends Node3D
 
 const SHADOW_MARGIN: float = 0.35
 const SHADOW_HEIGHT: float = 0.006
+const HOP_HEIGHT: float = 0.3
+const HOP_TILT: float = 0.16
+const HOP_SECONDS: float = 0.16
 ## Por encima de esta altura el adorno cuelga de la pared y no deja sombra en el suelo.
 const SHADOW_MAX_LIFT: float = 0.3
 
@@ -16,6 +19,9 @@ static var _shadow_material: StandardMaterial3D
 @export var args: Array = []
 ## Tamaño de la caja de colisión, apoyada en el suelo. Cero: se puede atravesar.
 @export var solid: Vector3 = Vector3.ZERO
+
+
+var _hop: Tween
 
 
 func _ready() -> void:
@@ -39,6 +45,27 @@ func _ready() -> void:
 		shape.position.y = solid.y * 0.5
 		body.add_child(shape)
 		_add_generated(body)
+
+
+## Esconderlo (y dejar pasar) mientras lo que representa anda suelto por el edificio.
+func set_present(present: bool) -> void:
+	visible = present
+	for child: Node in get_children():
+		if child is StaticBody3D:
+			(child as StaticBody3D).collision_layer = Layers.WALLS if present else 0
+
+
+## Un brinco, como si alguien invisible lo hubiera empujado.
+func hop() -> void:
+	if _hop != null and _hop.is_running():
+		return
+	var rest: Vector3 = position
+	var tilt: float = rotation.z
+	_hop = create_tween()
+	_hop.tween_property(self, "position:y", rest.y + HOP_HEIGHT, HOP_SECONDS).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	_hop.parallel().tween_property(self, "rotation:z", tilt + HOP_TILT, HOP_SECONDS)
+	_hop.tween_property(self, "position:y", rest.y, HOP_SECONDS).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	_hop.parallel().tween_property(self, "rotation:z", tilt, HOP_SECONDS)
 
 
 ## Mancha oscura y difusa bajo el mueble para que parezca apoyado en el suelo.

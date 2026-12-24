@@ -1,11 +1,9 @@
-extends Node
+extends MapBuilder
 ## Genera scenes/maps/mall/mall.tscn: el centro comercial, con dos alas y una plaza en medio.
 ## Se ejecuta con: godot --headless --path . res://tools/build_mall.tscn
 ## Después la escena se puede retocar a mano en el editor (si se regenera, se pierden los retoques).
 
 const OUTPUT: String = "res://scenes/maps/mall/mall.tscn"
-const HEIGHT: float = 4.0
-const WALL: float = 0.3
 const HALF_X: float = 22.0
 const HALF_Z: float = 15.0
 const CORRIDOR_Z: float = 4.0
@@ -18,95 +16,12 @@ const EAST_X: float = 66.0
 const MID_X: float = (EAST_X - HALF_X) * 0.5
 const PLAZA_LAMP_RANGE: float = 17.0
 
-var map_root: Node3D
-var geometry: Node3D
-var materials: Dictionary = {}
-var _plaster_normal_texture: NoiseTexture2D
-var _plaster_tint_texture: NoiseTexture2D
-
-const SKIRTING_HEIGHT: float = 0.12
-const DOOR_HEIGHT: float = 2.4
-const SHOP_DOOR_HEIGHT: float = 3.0
-## Pinturas lisas: tonos reales y poco saturados, uno por zona.
-const PAINTS: Dictionary = {
-	"corridor": Color(0.82, 0.78, 0.71), "clothes": Color(0.79, 0.67, 0.65), "electro": Color(0.55, 0.62, 0.69),
-	"toys": Color(0.83, 0.74, 0.54), "booth": Color(0.6, 0.67, 0.61), "storage": Color(0.72, 0.72, 0.69),
-	"food": Color(0.79, 0.61, 0.51), "exterior": Color(0.66, 0.6, 0.55), "skirting": Color(0.3, 0.28, 0.27),
-	"trim": Color(0.36, 0.34, 0.33), "asphalt": Color(0.2, 0.2, 0.22), "sidewalk": Color(0.6, 0.6, 0.58),
-	"ground": Color(0.36, 0.42, 0.33), "line": Color(0.85, 0.85, 0.8), "doormat": Color(0.2, 0.18, 0.17),
-	"books": Color(0.6, 0.66, 0.55), "sports": Color(0.58, 0.72, 0.72), "cafe": Color(0.68, 0.53, 0.42),
-	"pharma": Color(0.84, 0.9, 0.87),
-}
-## Pinturas de pared con relieve de gotelé.
-const PLASTERED: Array[String] = ["corridor", "clothes", "electro", "toys", "booth", "storage", "food", "exterior", "books", "sports", "cafe", "pharma"]
-## Superficies de baldosas: [color A, color B, junta, tamaño, ancho de junta, rugosidad, tablones, pared].
-const TILES: Dictionary = {
-	"floor_corridor": [Color(0.84, 0.81, 0.75), Color(0.76, 0.72, 0.66), Color(0.6, 0.57, 0.53), 1.0, 0.025, 0.16, false, false],
-	"floor_clothes": [Color(0.72, 0.58, 0.42), Color(0.64, 0.5, 0.36), Color(0.42, 0.32, 0.22), 0.22, 0.008, 0.38, true, false],
-	"floor_electro": [Color(0.36, 0.4, 0.46), Color(0.33, 0.37, 0.43), Color(0.26, 0.28, 0.32), 0.6, 0.012, 0.9, false, false],
-	"floor_toys": [Color(0.85, 0.8, 0.62), Color(0.62, 0.72, 0.78), Color(0.55, 0.55, 0.52), 0.75, 0.02, 0.25, false, false],
-	"floor_toilets": [Color(0.82, 0.85, 0.85), Color(0.6, 0.68, 0.7), Color(0.5, 0.54, 0.55), 0.4, 0.02, 0.15, false, false],
-	"floor_booth": [Color(0.4, 0.45, 0.42), Color(0.37, 0.42, 0.39), Color(0.3, 0.34, 0.32), 0.5, 0.01, 0.7, false, false],
-	"floor_storage": [Color(0.56, 0.56, 0.55), Color(0.53, 0.53, 0.52), Color(0.45, 0.45, 0.44), 2.0, 0.02, 0.9, false, false],
-	"floor_food": [Color(0.8, 0.74, 0.64), Color(0.68, 0.46, 0.36), Color(0.5, 0.42, 0.36), 0.6, 0.02, 0.22, false, false],
-	"toilets": [Color(0.8, 0.87, 0.86), Color(0.74, 0.83, 0.82), Color(0.62, 0.69, 0.68), 0.3, 0.012, 0.2, false, true],
-	"floor_plaza": [Color(0.9, 0.88, 0.84), Color(0.66, 0.62, 0.6), Color(0.5, 0.48, 0.46), 2.0, 0.03, 0.1, false, false],
-	"floor_books": [Color(0.5, 0.36, 0.25), Color(0.43, 0.3, 0.2), Color(0.28, 0.2, 0.14), 0.2, 0.008, 0.4, true, false],
-	"floor_sports": [Color(0.42, 0.52, 0.56), Color(0.38, 0.48, 0.52), Color(0.3, 0.38, 0.4), 1.0, 0.012, 0.7, false, false],
-	"floor_cafe": [Color(0.62, 0.47, 0.33), Color(0.55, 0.4, 0.28), Color(0.36, 0.26, 0.18), 0.25, 0.008, 0.35, true, false],
-	"floor_pharma": [Color(0.9, 0.92, 0.91), Color(0.78, 0.88, 0.84), Color(0.62, 0.68, 0.66), 0.5, 0.015, 0.15, false, false],
-	"ceiling": [Color(0.9, 0.9, 0.88), Color(0.87, 0.87, 0.85), Color(0.68, 0.68, 0.67), 1.2, 0.03, 0.95, false, false],
-}
-## Acabado de cada superficie de baldosas: [veteado, relieve de la junta].
-const TILE_FINISH: Dictionary = {
-	"floor_corridor": [0.45, 1.0], "floor_clothes": [0.8, 0.5], "floor_electro": [0.5, 0.4], "floor_toys": [0.3, 0.8],
-	"floor_toilets": [0.3, 1.0], "floor_booth": [0.5, 0.3], "floor_storage": [0.9, 0.3], "floor_food": [0.35, 1.0],
-	"toilets": [0.2, 1.0], "ceiling": [0.5, 0.6], "floor_plaza": [0.7, 0.8], "floor_books": [0.8, 0.5],
-	"floor_sports": [0.4, 0.3], "floor_cafe": [0.8, 0.5], "floor_pharma": [0.25, 1.0],
-}
-## Caja de colisión de cada mueble (los que no salen aquí se pueden atravesar).
-const SOLIDS: Dictionary = {
-	"bench": Vector3(2.0, 0.9, 0.55), "plant": Vector3(0.5, 1.5, 0.5), "trash_bin": Vector3(0.5, 0.9, 0.5),
-	"vending": Vector3(1.0, 1.9, 0.75), "atm": Vector3(0.8, 1.6, 0.5), "car": Vector3(1.8, 1.4, 4.2),
-	"lamp_post": Vector3(0.3, 4.5, 0.3), "clothes_rack": Vector3(0.6, 1.5, 2.2), "mannequin": Vector3(0.5, 1.8, 0.5),
-	"display_table": Vector3(2.2, 0.9, 1.0), "food_table": Vector3(1.5, 0.8, 1.5), "stall_panel": Vector3(0.08, 2.0, 1.7),
-	"fountain": Vector3(4.6, 0.6, 4.6),
-	"robot": Vector3(0.9, 2.0, 0.6), "teddy": Vector3(0.9, 1.3, 0.9), "tv_stand": Vector3(2.4, 0.5, 0.5),
-}
-
 
 func _ready() -> void:
-	map_root = Node3D.new()
-	map_root.name = "Mall"
-	map_root.set_script(load("res://scenes/maps/game_map.gd"))
+	_generate("Mall", OUTPUT)
 
-	var nav := NavigationRegion3D.new()
-	nav.name = "NavRegion"
-	var navmesh := NavigationMesh.new()
-	navmesh.agent_radius = 0.5
-	navmesh.agent_height = 2.0
-	navmesh.agent_max_climb = 0.25
-	navmesh.cell_size = 0.25
-	navmesh.cell_height = 0.25
-	navmesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	navmesh.geometry_collision_mask = 1 | 16
-	# Además de la geometría, cuentan los cristales y váteres (se crean al cargar, dentro de Cleanables).
-	navmesh.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_GROUPS_WITH_CHILDREN
-	navmesh.geometry_source_group_name = &"nav_source"
-	nav.navigation_mesh = navmesh
-	_add(map_root, nav)
-	geometry = Node3D.new()
-	geometry.name = "Geometry"
-	geometry.add_to_group(&"nav_source", true)
-	_add(nav, geometry)
 
-	for container: String in ["DaySpawns", "NightSpawns", "ThiefEntries", "Cleanables", "Tools", "Buckets", "Valuables", "Lamps", "Decor", "Furniture"]:
-		var node := Node3D.new()
-		node.name = container
-		if container == "Cleanables" or container == "Furniture":
-			node.add_to_group(&"nav_source", true)
-		_add(map_root, node)
-
+func _build() -> void:
 	_build_shell()
 	_build_outside()
 	_build_corridor()
@@ -117,14 +32,8 @@ func _ready() -> void:
 	_build_lamps()
 	_build_stains()
 	_build_markers()
-
-	var packed := PackedScene.new()
-	var err: Error = packed.pack(map_root)
-	if err == OK:
-		err = ResourceSaver.save(packed, OUTPUT)
-	print("build_mall: ", "OK " + OUTPUT if err == OK else "ERROR %d" % err)
-	map_root.free()
-	get_tree().quit(0 if err == OK else 1)
+	_build_stations()
+	_name_places()
 
 
 # --- Estructura -----------------------------------------------------------------
@@ -175,27 +84,6 @@ func _build_shell() -> void:
 	# Entradas principales: hueco de 4 m en el centro de los lados este y oeste.
 	_entrance("EntranceWest", Vector3(-HALF_X, 0, 0), Vector3.LEFT, HEIGHT)
 	_entrance("EntranceEast", Vector3(EAST_X, 0, 0), Vector3.RIGHT, HEIGHT)
-
-
-## Puerta de la calle de 4 m: dintel, marco, felpudo, rótulo por fuera y salida de emergencia por dentro.
-## outward apunta hacia la calle; top es hasta dónde sube la pared sobre la puerta.
-func _entrance(tag: String, base: Vector3, outward: Vector3, top: float) -> void:
-	var door_top: float = HEIGHT - 1.0
-	var along_x: bool = absf(outward.z) > 0.5
-	# Pintura de la cara que mira al lado negativo del eje y de la que mira al positivo.
-	var negative: String = "exterior" if outward.x + outward.z < 0 else "corridor"
-	var positive: String = "corridor" if outward.x + outward.z < 0 else "exterior"
-	if along_x:
-		_wall_x(tag + "Header", base.x - 2.0, base.x + 2.0, base.z, negative, positive, door_top, top)
-	else:
-		_wall_z(tag + "Header", base.x, base.z - 2.0, base.z + 2.0, negative, positive, door_top, top)
-	_door_frame(tag + "Frame", base, 4.0, door_top, along_x)
-	var mat_size: Vector3 = Vector3(3.4, 0.016, 1.6) if along_x else Vector3(1.6, 0.016, 3.4)
-	_box(tag + "Mat", base + Vector3(0, 0.008, 0), mat_size, "doormat", 0, false)
-	var sign_at: Vector3 = base + Vector3(0, HEIGHT - 0.5, 0)
-	_prop(tag + "Board", "sign_board", [3.6, 0.7, Color(0.25, 0.27, 0.3)], sign_at + outward * 0.19, atan2(-outward.x, -outward.z))
-	_label(tag + "Sign", sign_at + outward * 0.23, "ENTRADA", Vector3(0, atan2(outward.x, outward.z), 0), 96)
-	_prop(tag + "Exit", "exit_sign", [], base + Vector3(0, HEIGHT - 0.55, 0) - outward * 0.2, atan2(outward.x, outward.z))
 
 
 func _build_outside() -> void:
@@ -353,21 +241,9 @@ func _build_south_rooms() -> void:
 	_prop("SupplyShelfA", "supply_shelf", [2.6], Vector3(-2.55, 0, -7.0), -PI * 0.5, Vector3(2.6, 2.0, 0.5))
 	_prop("SupplyShelfB", "supply_shelf", [2.0], Vector3(4.55, 0, -6.8), PI * 0.5, Vector3(2.0, 2.0, 0.5))
 	_prop("StorageSign", "wet_sign", [], Vector3(4.3, 0, -9.3), 1.2)
-	var tools: Array = [1, 1, 2, 2, 3]  # ToolKind.Kind: fregona, fregona, limpiacristales x2, desatascador
-	for i: int in tools.size():
-		var pickup := Area3D.new()
-		pickup.name = "Tool%d" % (i + 1)
-		pickup.set_script(load("res://scenes/props/tool_pickup.gd"))
-		pickup.set("kind", tools[i])
-		pickup.position = Vector3(-1.6 + i * 1.3, 0, -14.0)
-		_add(map_root.get_node("Tools"), pickup)
-
+	_tools([ToolKind.Kind.MOP, ToolKind.Kind.MOP, ToolKind.Kind.SQUEEGEE, ToolKind.Kind.SQUEEGEE, ToolKind.Kind.PLUNGER], Vector3(-1.6, 0, -14.0), Vector3(1.3, 0, 0))
 	for i: int in 2:
-		var bucket := Area3D.new()
-		bucket.name = "Bucket%d" % (i + 1)
-		bucket.set_script(load("res://scenes/props/bucket.gd"))
-		bucket.position = Vector3(3.2 + i * 0.9, 0, -11.5 - i * 1.2)
-		_add(map_root.get_node("Buckets"), bucket)
+		_bucket("Bucket%d" % (i + 1), Vector3(3.2 + i * 0.9, 0, -11.5 - i * 1.2))
 
 	# Zona de restaurantes (x 5..22): abierta al pasillo, con mesas y una barra.
 	_prop("FoodCounter", "counter", [12.0, 1.2, 1.1, Color(0.5, 0.36, 0.3), Color(0.8, 0.78, 0.74)], Vector3(13.5, 0, -14.0), PI, Vector3(12.0, 1.1, 1.2))
@@ -529,20 +405,21 @@ func _build_lamps() -> void:
 
 
 func _build_stains() -> void:
-	# Siempre en suelo despejado: hay que poder pasar la fregona por toda la mancha.
-	var spots: Array = [
+	_stains([
 		Vector3(-18, 0, -1.5), Vector3(-12, 0, 2), Vector3(-4, 0, -2), Vector3(3, 0, 1.5), Vector3(10, 0, -1),
 		Vector3(17, 0, 2), Vector3(11.25, 0, -8.4), Vector3(15.75, 0, -12.35), Vector3(20.6, 0, -8.4), Vector3(-13, 0, -8),
 		Vector3(25.5, 0, 5.5), Vector3(34.5, 0, -5.0), Vector3(27.0, 0, -11.0), Vector3(42, 0, 1.5), Vector3(50, 0, -2),
 		Vector3(57, 0, 2), Vector3(63, 0, -1), Vector3(44, 0, -9),
-	]
-	for i: int in spots.size():
-		var stain := Node3D.new()
-		stain.name = "Stain%d" % (i + 1)
-		stain.set_script(load("res://scenes/props/cleanable.gd"))
-		stain.set("kind", 0)
-		stain.position = spots[i]
-		_add(map_root.get_node("Cleanables"), stain)
+	])
+	_mirror("MirrorWest", Vector3(-10.24, 1.15, -10.6), PI * 0.5, Vector2(2.6, 1.0))
+	_mirror("MirrorEast", Vector3(EAST_X - 0.24, 1.15, -10.6), PI * 0.5, Vector2(2.6, 1.0))
+	_deliveries([
+		Vector3(-5.3, 0, 0.9), Vector3(16.3, 0, -0.9), Vector3(6.4, 0, -12.6), Vector3(39.4, 0, -5.9),
+		Vector3(54.8, 0, 0.9), Vector3(31.0, 0, 9.0), Vector3(-11.4, 0, -5.9),
+	], [
+		Vector3(-13.6, 0, 7.6), Vector3(1.6, 0, 7.4), Vector3(17.2, 0, 6.6), Vector3(26.0, 0, -4.2),
+		Vector3(46.4, 0, 7.6), Vector3(61.0, 0, 7.6), Vector3(56.2, 0, -6.0),
+	])
 
 
 func _build_markers() -> void:
@@ -553,241 +430,63 @@ func _build_markers() -> void:
 	_marker("ThiefEntries", "East", Vector3(EAST_X + 6.0, 0.1, 0))
 	_marker("ThiefEntries", "North", Vector3(PLAZA_X, 0.1, 23))
 	_marker("ThiefEntries", "South", Vector3(PLAZA_X, 0.1, -23))
+	_wander_points([
+		Vector3(-18, 0, 1.8), Vector3(-12.5, 0, -2), Vector3(-3, 0, 2), Vector3(2, 0, -2), Vector3(8, 0, 1.6), Vector3(17.5, 0, -1.6),
+		Vector3(-15.5, 0, 8), Vector3(-1, 0, 7.8), Vector3(14.5, 0, 7.2), Vector3(7, 0, -8.4), Vector3(20.6, 0, -8.4), Vector3(15.75, 0, -12.2),
+		Vector3(25.5, 0, 5.5), Vector3(34.5, 0, -5), Vector3(30, 0, 12), Vector3(26.8, 0, -11.4), Vector3(35, 0, 7.8), Vector3(25.5, 0, -3),
+		Vector3(42, 0, 1.6), Vector3(47, 0, -1.8), Vector3(57, 0, 2), Vector3(63, 0, -1), Vector3(44, 0, 7.2), Vector3(59.5, 0, 7.6),
+		Vector3(44, 0, -8.6), Vector3(54, 0, -7.6), Vector3(-14, 0, -8), Vector3(62, 0, -8),
+	])
 
 
-# --- Piezas -------------------------------------------------------------------
-
-## Pared a lo largo de X. Una pintura para la cara que mira al sur (-Z) y otra para la del norte (+Z).
-func _wall_x(node_name: String, x0: float, x1: float, z: float, south: String, north: String, y0: float = 0.0, y1: float = HEIGHT) -> void:
-	_wall(node_name, Vector3((x0 + x1) * 0.5, (y0 + y1) * 0.5, z), Vector3(absf(x1 - x0), y1 - y0, WALL), Vector3(0, 0, 1), south, north)
-
-
-## Pared a lo largo de Z. Una pintura para la cara que mira al oeste (-X) y otra para la del este (+X).
-func _wall_z(node_name: String, x: float, z0: float, z1: float, west: String, east: String, y0: float = 0.0, y1: float = HEIGHT) -> void:
-	_wall(node_name, Vector3(x, (y0 + y1) * 0.5, (z0 + z1) * 0.5), Vector3(WALL, y1 - y0, absf(z1 - z0)), Vector3(1, 0, 0), west, east)
-
-
-func _wall(node_name: String, center: Vector3, size: Vector3, normal: Vector3, back: String, front: String) -> void:
-	var body := StaticBody3D.new()
-	body.name = node_name
-	body.position = center
-	body.collision_layer = 1
-	body.collision_mask = 0
-	_add(geometry, body)
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	shape.shape = box
-	_add(body, shape)
-	# Dos medias paredes, una por cara, para que cada sala vea su color.
-	var half: Vector3 = size - normal * WALL * 0.5
-	_mesh(body, "Back", -normal * WALL * 0.25, half, back)
-	_mesh(body, "Front", normal * WALL * 0.25, half, front)
-	if center.y - size.y * 0.5 < 0.01:
-		var skirting: Vector3 = Vector3(size.x, SKIRTING_HEIGHT, size.z) + normal * 0.04
-		_mesh(body, "Skirting", Vector3(0, SKIRTING_HEIGHT * 0.5 - center.y, 0), skirting, "skirting")
+## Lo que se usa: persianas, garita, contenedores y cámaras.
+func _build_stations() -> void:
+	_shutter("West", Vector3(-HALF_X, 0, 0), Vector3.LEFT, "la entrada oeste")
+	_shutter("East", Vector3(EAST_X, 0, 0), Vector3.RIGHT, "la entrada este")
+	_shutter("North", Vector3(PLAZA_X, 0, HALF_Z), Vector3.BACK, "la puerta norte de la plaza")
+	_shutter("South", Vector3(PLAZA_X, 0, -HALF_Z), Vector3.FORWARD, "la puerta sur de la plaza")
+	_station("LightBoard", "light_board", Vector3(-9.8, 0, -10.6), PI * 0.5)
+	_station("CameraConsole", "camera_console", Vector3(-6.5, 0.9, -13.25))
+	_station("Charger", "charger", Vector3(-4.55, 0.9, -13.4))
+	_station("Megaphone", "megaphone", Vector3(-8.6, 0.9, -13.2))
+	_drop_off("LostAndFound", ToolKind.Kind.LOST, Vector3(-8.8, 0, -4.75), PI)
+	_drop_off("DumpsterWest", ToolKind.Kind.BAG, Vector3(-HALF_X - 1.0, 0, -7.5), -PI * 0.5)
+	_drop_off("DumpsterNorth", ToolKind.Kind.BAG, Vector3(PLAZA_X - 5.5, 0, HALF_Z + 1.0))
+	_drop_off("DumpsterEast", ToolKind.Kind.BAG, Vector3(EAST_X + 1.0, 0, 6.0), PI * 0.5)
+	_security_camera("Camera1", Vector3(-21.3, 3.5, 3.4), Vector3(-8, 0.4, -1.5))
+	_security_camera("Camera2", Vector3(37.4, 5.4, 14.0), Vector3(28, 0.2, -2))
+	_security_camera("Camera3", Vector3(65.3, 3.5, -3.4), Vector3(52, 0.4, 1.5))
+	_security_camera("Camera4", Vector3(21.3, 3.5, 3.4), Vector3(8, 0.4, -4))
+	_security_camera("Camera5", Vector3(-2.4, 3.5, -3.4), Vector3(-1, 0.4, 9))
+	_security_camera("Camera6", Vector3(38.7, 3.5, 3.4), Vector3(50, 0.4, -3))
+	for i: int in 3:
+		_animate_prop("Mannequin%d" % i, "stalkers")
+		_animate_prop("SportsMannequin%d" % i, "stalkers")
+	_animate_prop("ToyRobot", "patrols")
 
 
-## Marco oscuro alrededor del hueco de una puerta. along_x: la puerta está en una pared que corre a lo largo de X.
-func _door_frame(node_name: String, base: Vector3, width: float, height: float, along_x: bool) -> void:
-	var frame := Node3D.new()
-	frame.name = node_name
-	frame.position = base
-	_add(geometry, frame)
-	var depth: float = WALL + 0.08
-	var across: Vector3 = Vector3(1, 0, 0) if along_x else Vector3(0, 0, 1)
-	var through: Vector3 = Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
-	for side: float in [-1.0, 1.0]:
-		_mesh(frame, "Jamb%d" % int(side), across * side * (width * 0.5 - 0.05) + Vector3(0, height * 0.5, 0), across * 0.1 + through * depth + Vector3(0, height, 0), "trim")
-	_mesh(frame, "Lintel", Vector3(0, height - 0.05, 0), across * width + through * depth + Vector3(0, 0.1, 0), "trim")
-
-
-func _mesh(parent: Node, node_name: String, at: Vector3, size: Vector3, material: String) -> void:
-	var mesh_instance := MeshInstance3D.new()
-	mesh_instance.name = node_name
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	mesh_instance.mesh = mesh
-	mesh_instance.material_override = _mat(material)
-	mesh_instance.position = at
-	_add(parent, mesh_instance)
-
-
-## Rectángulo de suelo solo visual (no se solapa con los demás, así no parpadea).
-func _floor(node_name: String, x0: float, x1: float, z0: float, z1: float, material: String, y: float = 0.0) -> void:
-	var mesh_instance := MeshInstance3D.new()
-	mesh_instance.name = node_name
-	var mesh := PlaneMesh.new()
-	mesh.size = Vector2(absf(x1 - x0), absf(z1 - z0))
-	mesh_instance.mesh = mesh
-	mesh_instance.material_override = _mat(material)
-	mesh_instance.position = Vector3((x0 + x1) * 0.5, y, (z0 + z1) * 0.5)
-	_add(geometry, mesh_instance)
-
-
-func _collider(node_name: String, center: Vector3, size: Vector3, layer: int) -> void:
-	var body := StaticBody3D.new()
-	body.name = node_name
-	body.position = center
-	body.collision_layer = layer
-	body.collision_mask = 0
-	_add(geometry, body)
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = size
-	shape.shape = box
-	_add(body, shape)
-
-
-func _box(node_name: String, center: Vector3, size: Vector3, material: String, layer: int = 1, solid: bool = true) -> void:
-	if not solid:
-		_mesh(geometry, node_name, center, size, material)
-		return
-	_collider(node_name, center, size, layer)
-	_mesh(geometry.get_node(node_name), "Mesh", Vector3.ZERO, size, material)
-
-
-## Mueble o adorno (ver scripts/props.gd). Si no se indica tamaño sólido, se usa el habitual del modelo.
-func _prop(node_name: String, model: String, args: Array, at: Vector3, rot_y: float = 0.0, solid: Vector3 = Vector3.ZERO) -> void:
-	var prop := Node3D.new()
-	prop.name = node_name
-	prop.set_script(load("res://scenes/props/prop.gd"))
-	prop.set("model", StringName(model))
-	prop.set("args", args)
-	prop.set("solid", solid if solid != Vector3.ZERO else SOLIDS.get(model, Vector3.ZERO))
-	prop.position = at
-	prop.rotation.y = rot_y
-	_add(map_root.get_node("Furniture"), prop)
-
-
-func _window(node_name: String, base: Vector3, width: float) -> void:
-	var window := Node3D.new()
-	window.name = node_name
-	window.set_script(load("res://scenes/props/cleanable.gd"))
-	window.set("kind", 1)
-	window.set("window_size", Vector2(width, HEIGHT - 1.0))
-	window.position = base
-	_add(map_root.get_node("Cleanables"), window)
-
-
-func _toilet(node_name: String, base: Vector3) -> void:
-	var toilet := Node3D.new()
-	toilet.name = node_name
-	toilet.set_script(load("res://scenes/props/cleanable.gd"))
-	toilet.set("kind", 2)
-	toilet.position = base
-	toilet.rotation.y = PI
-	_add(map_root.get_node("Cleanables"), toilet)
-
-
-func _valuable(node_name: String, base: Vector3, label: String) -> void:
-	var valuable := Node3D.new()
-	valuable.name = node_name
-	valuable.set_script(load("res://scenes/props/valuable.gd"))
-	valuable.set("label", label)
-	valuable.position = base
-	_add(map_root.get_node("Valuables"), valuable)
-
-
-func _lamp(node_name: String, at: Vector3, emergency: bool, light_range: float = 0.0, panel: Vector2 = Vector2.ZERO) -> void:
-	var lamp := Node3D.new()
-	lamp.name = node_name
-	lamp.set_script(load("res://scenes/props/lamp.gd"))
-	lamp.set("emergency", emergency)
-	if light_range > 0.0:
-		lamp.set("light_range", light_range)
-	lamp.set("panel", panel)
-	lamp.position = at
-	_add(map_root.get_node("Lamps"), lamp)
-
-
-func _label(node_name: String, at: Vector3, text: String, rot: Vector3, size: int) -> void:
-	var label := Label3D.new()
-	label.name = node_name
-	label.text = text
-	label.position = at
-	label.rotation = rot
-	label.font_size = size
-	label.outline_size = 8
-	label.outline_modulate = Color(0.1, 0.1, 0.1, 0.6)
-	label.modulate = Color(1.0, 0.97, 0.88)
-	_add(map_root.get_node("Decor"), label)
-
-
-func _marker(container: String, node_name: String, at: Vector3) -> void:
-	var marker := Marker3D.new()
-	marker.name = node_name
-	marker.position = at
-	_add(map_root.get_node(container), marker)
-
-
-func _mat(key: String) -> Material:
-	if materials.has(key):
-		return materials[key]
-	var material: Material
-	if TILES.has(key):
-		var spec: Array = TILES[key]
-		var tiles := ShaderMaterial.new()
-		tiles.shader = load("res://assets/shaders/tiles.gdshader")
-		var names: Array = ["color_a", "color_b", "grout", "tile_size", "grout_width", "surface_roughness", "planks", "wall"]
-		for i: int in names.size():
-			tiles.set_shader_parameter(names[i], spec[i])
-		var finish: Array = TILE_FINISH.get(key, [0.35, 1.0])
-		tiles.set_shader_parameter("mottling", finish[0])
-		tiles.set_shader_parameter("bevel", finish[1])
-		material = tiles
-	else:
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = PAINTS.get(key, Color.MAGENTA)
-		paint.roughness = 0.92
-		if PLASTERED.has(key):
-			# Gotelé fino: relieve y un moteado muy leve, pegado al mundo para no necesitar UV.
-			paint.normal_enabled = true
-			paint.normal_texture = _plaster_normal()
-			paint.normal_scale = 0.55
-			paint.albedo_texture = _plaster_tint()
-			paint.uv1_triplanar = true
-			paint.uv1_world_triplanar = true
-			paint.uv1_scale = Vector3.ONE * 0.5
-		material = paint
-	materials[key] = material
-	return material
-
-
-func _plaster_normal() -> NoiseTexture2D:
-	if _plaster_normal_texture == null:
-		var noise := FastNoiseLite.new()
-		noise.noise_type = FastNoiseLite.TYPE_CELLULAR
-		noise.frequency = 0.09
-		noise.fractal_octaves = 3
-		_plaster_normal_texture = NoiseTexture2D.new()
-		_plaster_normal_texture.noise = noise
-		_plaster_normal_texture.seamless = true
-		_plaster_normal_texture.as_normal_map = true
-		_plaster_normal_texture.bump_strength = 3.0
-		_plaster_normal_texture.width = 256
-		_plaster_normal_texture.height = 256
-	return _plaster_normal_texture
-
-
-func _plaster_tint() -> NoiseTexture2D:
-	if _plaster_tint_texture == null:
-		var noise := FastNoiseLite.new()
-		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-		noise.frequency = 0.012
-		noise.fractal_octaves = 3
-		var ramp := Gradient.new()
-		ramp.set_color(0, Color(0.9, 0.9, 0.9))
-		ramp.set_color(1, Color(1, 1, 1))
-		_plaster_tint_texture = NoiseTexture2D.new()
-		_plaster_tint_texture.noise = noise
-		_plaster_tint_texture.color_ramp = ramp
-		_plaster_tint_texture.seamless = true
-		_plaster_tint_texture.width = 256
-		_plaster_tint_texture.height = 256
-	return _plaster_tint_texture
-
-
-func _add(parent: Node, child: Node) -> void:
-	parent.add_child(child)
-	child.owner = map_root
+## Nombres de las salas (para los avisos) y zonas que se pueden dejar con luz de noche. Rect2 en (x, z).
+func _name_places() -> void:
+	var depth: float = HALF_Z - CORRIDOR_Z
+	map_root.set("areas", {
+		"en el pasillo oeste": Rect2(-HALF_X, -CORRIDOR_Z, HALF_X * 2, CORRIDOR_Z * 2),
+		"en el pasillo este": Rect2(PLAZA_X1, -CORRIDOR_Z, EAST_X - PLAZA_X1, CORRIDOR_Z * 2),
+		"en la plaza": Rect2(PLAZA_X0, -HALF_Z, PLAZA_X1 - PLAZA_X0, HALF_Z * 2),
+		"en la tienda de ropa": Rect2(-HALF_X, CORRIDOR_Z, 14.5, depth),
+		"en Electro Total": Rect2(-7.5, CORRIDOR_Z, 15, depth),
+		"en la juguetería": Rect2(7.5, CORRIDOR_Z, 14.5, depth),
+		"en la librería": Rect2(PLAZA_X1, CORRIDOR_Z, 14, depth),
+		"en la tienda de deportes": Rect2(52, CORRIDOR_Z, 14, depth),
+		"en los aseos del oeste": Rect2(-HALF_X, -HALF_Z, 12, depth),
+		"en la garita": Rect2(-10, -HALF_Z, 7, depth),
+		"en el cuarto de limpieza": Rect2(-3, -HALF_Z, 8, depth),
+		"en la zona de comidas": Rect2(5, -HALF_Z, 17, depth),
+		"en la cafetería": Rect2(PLAZA_X1, -HALF_Z, 12, depth),
+		"en la farmacia": Rect2(50, -HALF_Z, 8, depth),
+		"en los aseos del este": Rect2(58, -HALF_Z, 8, depth),
+	})
+	map_root.set("wings", {
+		"ala oeste": Rect2(-HALF_X, -HALF_Z, HALF_X * 2, HALF_Z * 2),
+		"plaza": Rect2(PLAZA_X0, -HALF_Z, PLAZA_X1 - PLAZA_X0, HALF_Z * 2),
+		"ala este": Rect2(PLAZA_X1, -HALF_Z, EAST_X - PLAZA_X1, HALF_Z * 2),
+	})

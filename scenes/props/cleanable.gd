@@ -1,7 +1,8 @@
 @tool
 class_name Cleanable
 extends Node3D
-## Algo que hay que limpiar de día: una mancha en el suelo, un cristal o un váter.
+## Algo que hay que limpiar: de día una mancha en el suelo, un cristal o un váter; de noche, babas
+## de ultratumba. Las que no tocan en este turno están desactivadas: limpias y sin contar.
 ##
 ## La suciedad está repartida en celdas. Las manchas y los cristales se limpian pasando la
 ## herramienta por encima de cada celda; los váteres, a golpes de desatascador.
@@ -9,23 +10,24 @@ extends Node3D
 
 signal cleaned
 
-enum Kind { STAIN, WINDOW, TOILET }
+enum Kind { STAIN, WINDOW, TOILET, SLIME }
 
 const REQUIRED_TOOL: Dictionary = {
 	Kind.STAIN: ToolKind.Kind.MOP,
 	Kind.WINDOW: ToolKind.Kind.SQUEEGEE,
 	Kind.TOILET: ToolKind.Kind.PLUNGER,
+	Kind.SLIME: ToolKind.Kind.MOP,
 }
-const LABELS: Dictionary = {Kind.STAIN: "Mancha", Kind.WINDOW: "Cristal sucio", Kind.TOILET: "Váter atascado"}
+const LABELS: Dictionary = {Kind.STAIN: "Mancha", Kind.WINDOW: "Cristal sucio", Kind.TOILET: "Váter atascado", Kind.SLIME: "Babas de ultratumba"}
 ## Suciedad máxima de una celda.
 const FULL: int = 255
 const STAIN_RADIUS: float = 0.95
 const STAIN_CELL_SPACING: float = 0.36
 const WINDOW_CELL_SIZE: float = 0.75
 ## Radio que limpia la herramienta alrededor del punto al que apuntas.
-const BRUSH_RADIUS: Dictionary = {Kind.STAIN: 0.38, Kind.WINDOW: 0.55}
+const BRUSH_RADIUS: Dictionary = {Kind.STAIN: 0.38, Kind.WINDOW: 0.55, Kind.SLIME: 0.38}
 ## Segundos de frotar para dejar limpia una celda.
-const CELL_SECONDS: Dictionary = {Kind.STAIN: 0.22, Kind.WINDOW: 0.2}
+const CELL_SECONDS: Dictionary = {Kind.STAIN: 0.22, Kind.WINDOW: 0.2, Kind.SLIME: 0.3}
 const TOILET_PUMPS: int = 10
 const STAIN_BLOB_SIZE: float = 0.8
 const STAIN_ALPHA: float = 0.9
@@ -36,11 +38,16 @@ static var _blob_texture: GradientTexture2D
 	set(value):
 		kind = value
 		_rebuild()
+## Un espejo no deja ver lo que hay detrás.
+@export var mirror: bool = false
 ## Tamaño del cristal (solo para WINDOW): ancho y alto.
 @export var window_size: Vector2 = Vector2(4.5, 3.0):
 	set(value):
 		window_size = value
 		_rebuild()
+
+## Si toca limpiarla en este turno.
+var active: bool = true
 
 ## Suciedad de cada celda, de 0 (limpia) a FULL.
 var cells: PackedByteArray = PackedByteArray()
@@ -66,6 +73,37 @@ func is_clean() -> bool:
 	return true
 
 
+## Si es una tarea de este turno que sigue sin hacer.
+func is_pending() -> bool:
+	return active and not is_clean()
+
+
+## Una mancha o unas babas: están en el suelo y se friegan.
+func is_floor_dirt() -> bool:
+	return kind == Kind.STAIN or kind == Kind.SLIME
+
+
+## Activarla la ensucia del todo; desactivarla la deja limpia sin que cuente como hecha.
+## Se llama igual en todos los equipos (al preparar el turno) o por `spill`.
+func set_active(on: bool) -> void:
+	active = on
+	cells.fill(FULL if on else 0)
+	_announced_clean = not on
+	_update_visuals()
+
+
+## Reutiliza esta mancha en otro sitio: alguien acaba de ensuciar ahí.
+@rpc("authority", "call_local", "reliable")
+func spill(world_position: Vector3) -> void:
+	global_position = world_position
+	set_active(true)
+
+
+@rpc("authority", "call_local", "reliable")
+func dismiss() -> void:
+	set_active(false)
+
+
 ## De 0 (todo sucio) a 1 (limpio).
 func progress() -> float:
 	if cells.is_empty():
@@ -88,7 +126,7 @@ func accepts(tool: ToolKind.Kind) -> bool:
 func can_scrub(tool: ToolKind.Kind, mop_state: int) -> bool:
 	if kind == Kind.TOILET or not accepts(tool):
 		return false
-	return kind != Kind.STAIN or mop_state != ToolKind.MopState.DIRTY
+	return not is_floor_dirt() or mop_state != ToolKind.MopState.DIRTY
 
 
 func pumps_left() -> int:
@@ -115,10 +153,10 @@ func interaction_hint(player: Player) -> String:
 		return "%s: necesitas %s" % [label, ToolKind.with_article(required_tool())]
 	var percent: int = roundi(progress() * 100.0)
 	match kind:
-		Kind.STAIN:
+		Kind.STAIN, Kind.SLIME:
 			if player.tool_state == ToolKind.MopState.DIRTY:
 				return "Fregona sucia: métela en el cubo antes de seguir"
-			return "Mantén %s y frota toda la mancha (%d%%)" % [Controls.binding_text("use"), percent]
+			return "Mantén %s y frota por toda la superficie (%d%%)" % [Controls.binding_text("use"), percent]
 		Kind.WINDOW:
 			return "Mantén %s y pasa el limpiacristales por todo el cristal (%d%%)" % [Controls.binding_text("use"), percent]
 	return "Pulsa %s varias veces para desatascar (%d de %d)" % [Controls.binding_text("use"), TOILET_PUMPS - pumps_left(), TOILET_PUMPS]
@@ -179,9 +217,11 @@ func _update_visuals() -> void:
 			_multimesh.set_instance_color(i, color)
 	if _muck_material != null:
 		_muck_material.albedo_color.a = 1.0 - progress() * 0.9
-	if kind == Kind.STAIN and _aim_shape != null:
-		# Una mancha limpia deja de estorbar al apuntar al suelo.
-		_aim_shape.set_deferred("disabled", is_clean())
+	if is_floor_dirt():
+		visible = not is_clean()
+		if _aim_shape != null:
+			# Una mancha limpia deja de estorbar al apuntar al suelo.
+			_aim_shape.set_deferred("disabled", is_clean())
 
 
 func _rebuild() -> void:
@@ -198,7 +238,7 @@ func _rebuild() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(name))
 	match kind:
-		Kind.STAIN:
+		Kind.STAIN, Kind.SLIME:
 			_build_stain(rng)
 		Kind.WINDOW:
 			_build_window(rng)
@@ -206,7 +246,7 @@ func _rebuild() -> void:
 			_build_toilet()
 	cells = PackedByteArray()
 	cells.resize(_cell_positions.size())
-	cells.fill(FULL)
+	cells.fill(FULL if active else 0)
 	_update_visuals()
 
 
@@ -272,6 +312,14 @@ func _build_stain(rng: RandomNumberGenerator) -> void:
 	_generated(area)
 
 	var base := Color(0.24, 0.16, 0.08).lerp(Color(0.2, 0.22, 0.11), rng.randf() * 0.6)
+	if kind == Kind.SLIME:
+		base = Color(0.25, 0.85, 0.35)
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(0.35, 1.0, 0.45)
+		glow.light_energy = 0.9
+		glow.omni_range = 4.5
+		glow.position.y = 0.5
+		_generated(glow)
 	var scales := PackedVector3Array()
 	var rows: int = ceili(STAIN_RADIUS / (STAIN_CELL_SPACING * 0.866))
 	for row: int in range(-rows, rows + 1):
@@ -292,6 +340,9 @@ func _build_stain(rng: RandomNumberGenerator) -> void:
 	var blob := PlaneMesh.new()
 	blob.size = Vector2.ONE * STAIN_BLOB_SIZE
 	_build_cells_mesh(blob, scales, _soft_blob_texture())
+	if kind == Kind.SLIME:
+		var slime: StandardMaterial3D = blob.material
+		slime.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 
 func _build_window(rng: RandomNumberGenerator) -> void:
@@ -311,6 +362,10 @@ func _build_window(rng: RandomNumberGenerator) -> void:
 	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass_mat.roughness = 0.05
 	glass_mat.metallic = 0.2
+	if mirror:
+		glass_mat.albedo_color = Color(0.78, 0.84, 0.86)
+		glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+		glass_mat.metallic = 0.95
 	var glass: MeshInstance3D = LowPoly.box(self, Vector3(window_size.x, window_size.y, 0.05), Vector3(0, window_size.y * 0.5, 0), glass_mat)
 	glass.set_meta("generated", true)
 	# Marco de aluminio.

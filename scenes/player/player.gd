@@ -29,8 +29,11 @@ const SLIP_PUSH: float = 6.0
 const WORK_SEND_INTERVAL: float = 0.1
 ## Segundos de walkie con la batería llena.
 const WALKIE_SECONDS: float = 90.0
-const OCCLUSION_CHECK_SECONDS: float = 0.25
-const GHOST_LEAK_DROP_CHANCE: float = 0.35
+## Segundos de linterna encendida con la batería llena.
+const FLASHLIGHT_SECONDS: float = 260.0
+const FLASHLIGHT_LOW: float = 0.15
+## Con una bolsa de basura a cuestas se anda más despacio.
+const HEAVY_FACTOR: float = 0.72
 ## Metros entre un paso y el siguiente.
 const STEP_DISTANCE: float = 1.7
 const HAND_REST: Vector3 = Vector3(0.35, -0.75, -0.55)
@@ -42,6 +45,8 @@ const HAND_POSES: Dictionary = {
 	ToolKind.Kind.MOP: [Vector3(0, -0.75, -0.9), Vector3(0.75, 0, 0)],
 	ToolKind.Kind.SQUEEGEE: [Vector3(0, 0, 0), Vector3(-0.9, 0, 0)],
 	ToolKind.Kind.PLUNGER: [Vector3(0, -0.45, -0.5), Vector3(0.5, 0, 0)],
+	ToolKind.Kind.BAG: [Vector3(0.05, -0.15, -0.25), Vector3(0, 0.4, 0)],
+	ToolKind.Kind.LOST: [Vector3(0, 0.38, -0.15), Vector3(0, 0.3, 0)],
 }
 const COLORS: Array[Color] = [
 	Color(0.85, 0.5, 0.15), Color(0.2, 0.55, 0.8), Color(0.4, 0.7, 0.3), Color(0.75, 0.35, 0.6),
@@ -67,6 +72,10 @@ var is_ghost: bool = false:
 			_play("ghost" if value else "revive")
 var ghost_energy: float = 0.0
 var revive_used: bool = false
+## Un fantasma atrapado por una aparición: sin poderes hasta que se suelte.
+var trapped: bool = false
+## Sentado ante las cámaras de la garita: no ve lo que tiene alrededor.
+var watching_cameras: bool = false
 var flashlight_on: bool = false:
 	set(value):
 		var changed: bool = value != flashlight_on
@@ -92,16 +101,19 @@ var work: Work = Work.NONE:
 
 ## Solo en el equipo de este jugador.
 var walkie_battery: float = 1.0
+var flashlight_battery: float = 1.0
 ## Solo en el anfitrión: la herramienta que lleva, para soltarla donde toque.
 var held_pickup: ToolPickup = null
+var voice: PlayerVoice
+var camera_view: CameraView = null
 
+var _announce_left: float = 0.0
 var _slip_left: float = 0.0
 var _work_accumulated: float = 0.0
 var _work_timer: float = 0.0
 var _work_kind: WorkTarget = WorkTarget.NONE
 var _work_node: Node = null
 var _work_point: Vector3 = Vector3.ZERO
-var _occlusion_timer: float = 0.0
 var _toggles: Dictionary = {}
 var _walk_phase: float = 0.0
 var _step_travel: float = 0.0
@@ -119,10 +131,6 @@ var _work_loop: AudioStreamPlayer3D
 @onready var _hand: Node3D = $Head/Hand
 @onready var _flashlight: SpotLight3D = $Head/Flashlight
 @onready var _nameplate: Label3D = $Nameplate
-@onready var _voice_speaker: AudioStreamPlayer3D = $VoiceSpeaker
-@onready var _walkie_speaker: AudioStreamPlayer = $WalkieSpeaker
-@onready var _ghost_speaker: AudioStreamPlayer = $GhostSpeaker
-@onready var _ghost_leak_speaker: AudioStreamPlayer = $GhostLeakSpeaker
 
 
 func _enter_tree() -> void:
@@ -132,7 +140,8 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	var color: Color = COLORS[Network.player_index(peer_id()) % COLORS.size()]
-	_model = Models.person(color, Color(0.22, 0.25, 0.32), color.darkened(0.35))
+	_model = Models.person(color, Color(0.22, 0.25, 0.32), color.darkened(0.35), Models.SKIN, "hair")
+	Hats.put_on(_model, Network.player_hat(peer_id()), color.darkened(0.35))
 	add_child(_model)
 	for mesh: MeshInstance3D in LowPoly.meshes(_model):
 		_original_materials[mesh] = mesh.material_override
@@ -141,21 +150,25 @@ func _ready() -> void:
 	_work_loop.volume_db = -4.0
 	_nameplate.text = Network.player_name(peer_id())
 	_ray.collision_mask = Layers.INTERACT_MASK
-	_voice_speaker.bus = Settings.BUS_VOICE
-	_ghost_speaker.bus = Settings.BUS_VOICE
 	_last_position = global_position
 	_update_hand()
 	_update_ghost_state()
 	_update_work_sound()
-	for speaker: Node in [_voice_speaker, _walkie_speaker, _ghost_speaker, _ghost_leak_speaker]:
-		speaker.play()
+	voice = PlayerVoice.new()
+	voice.name = "Voice"
+	add_child(voice)
 	Voice.register_player(peer_id(), self)
 
 	if is_local():
 		Voice.local_player = self
 		_camera.current = true
-		for mesh: MeshInstance3D in LowPoly.meshes(_model):
-			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		camera_view = CameraView.new()
+		add_child(camera_view)
+		# El oído se queda en la cabeza aunque se mire por las cámaras.
+		var ears := AudioListener3D.new()
+		_head.add_child(ears)
+		ears.make_current()
+		_show_own_body(false)
 		_nameplate.visible = false
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 		Settings.changed.connect(_apply_settings)
@@ -200,8 +213,38 @@ func teleport(world_position: Vector3) -> void:
 	velocity = Vector3.ZERO
 
 
-func reset_for_phase(is_night: bool) -> void:
-	walkie_battery = 1.0
+## Lo llama el anfitrión: el cargador de la garita ha llenado las baterías.
+@rpc("any_peer", "call_local", "reliable")
+func recharge(level: float) -> void:
+	if multiplayer.get_remote_sender_id() > 1 or not is_local():
+		return
+	walkie_battery = maxf(walkie_battery, level)
+	flashlight_battery = maxf(flashlight_battery, level)
+	Sfx.play("pickup", -4.0, 1.5)
+
+
+## Lo llama el anfitrión: este jugador se ha sentado ante las cámaras.
+@rpc("any_peer", "call_local", "reliable")
+func watch_cameras() -> void:
+	if multiplayer.get_remote_sender_id() <= 1 and is_local():
+		_open_cameras()
+
+
+## Lo llama el anfitrión: durante unos segundos, su voz sale por megafonía en todos los equipos.
+@rpc("any_peer", "call_local", "reliable")
+func start_announcement(seconds: float) -> void:
+	if multiplayer.get_remote_sender_id() <= 1:
+		_announce_left = seconds
+
+
+func announcing() -> bool:
+	return _announce_left > 0.0
+
+
+func reset_for_phase(is_night: bool, charge: float) -> void:
+	_close_cameras()
+	walkie_battery = charge
+	flashlight_battery = charge
 	walkie_talking = false
 	flashlight_on = is_night
 	_slip_left = 0.0
@@ -225,38 +268,93 @@ func _handle_action(event: InputEvent) -> void:
 	var game: Game = _game()
 	if game == null or game.is_summary():
 		return
-	if is_ghost:
-		if event.is_action_pressed("use"):
-			game.call_server("request_flicker")
-		elif event.is_action_pressed("revive"):
-			game.call_server("request_revive")
+	if watching_cameras:
+		_handle_cameras(event)
 		return
-	if event.is_action_pressed("interact"):
+	if is_ghost:
+		_handle_ghost(event, game)
+		return
+	if game.hud.handle_accuse_key(event):
+		return
+	if event.is_action_pressed("mischief"):
+		var mark: Node = interact_target()
+		game.betrayal.ask("request_mischief", [game.get_path_to(mark) if mark is Interactable else NodePath()])
+	elif event.is_action_pressed("interact"):
 		# Un cubo que ya se lleva se suelta sin tener que mirarlo: va a un lado, fuera de la mira.
 		var carried: Bucket = carried_bucket()
 		if carried != null:
-			game.call_server("request_drag", [game.get_path_to(carried)])
+			game.chores.ask("request_drag", [game.get_path_to(carried)])
 			return
 		var target: Node = interact_target()
 		if target is ToolPickup:
-			game.call_server("request_pickup", [game.get_path_to(target)])
+			game.chores.ask("request_pickup", [game.get_path_to(target)])
 		elif target is Bucket:
-			game.call_server("request_drag", [game.get_path_to(target)])
+			game.chores.ask("request_drag", [game.get_path_to(target)])
+		elif target is Interactable or target is Thief:
+			game.chores.ask("request_interact", [game.get_path_to(target)])
 	elif event.is_action_pressed("use"):
 		var target: Node = interact_target()
 		# Con la fregona sucia y el cubo a rastras, un clic al aire la mete en ese cubo.
 		if target == null and held_tool == ToolKind.Kind.MOP and tool_state == ToolKind.MopState.DIRTY:
 			target = carried_bucket()
 		if target is Bucket and held_tool == ToolKind.Kind.MOP:
-			game.call_server("request_dunk", [game.get_path_to(target)])
+			game.chores.ask("request_dunk", [game.get_path_to(target)])
 			_pump_dip = 1.0
 		elif target is Cleanable and (target as Cleanable).kind == Cleanable.Kind.TOILET and (target as Cleanable).accepts(held_tool):
-			game.call_server("request_pump", [game.get_path_to(target)])
+			game.chores.ask("request_pump", [game.get_path_to(target)])
 			_pump_dip = 1.0
 	elif event.is_action_pressed("drop") and held_tool != ToolKind.Kind.NONE:
-		game.call_server("request_drop")
+		game.chores.ask("request_drop")
 	elif event.is_action_pressed("flashlight"):
+		if flashlight_battery <= 0.0:
+			Sfx.play("ui_click", -6.0, 0.7)
+			game.hud.notify("La linterna se ha quedado sin batería. En la garita hay un cargador.")
+			return
 		flashlight_on = not flashlight_on
+
+
+func _handle_ghost(event: InputEvent, game: Game) -> void:
+	if event.is_action_pressed("use"):
+		game.spirits.ask("request_flicker")
+	elif event.is_action_pressed("interact"):
+		game.spirits.ask("request_nudge")
+	elif event.is_action_pressed("revive"):
+		game.spirits.ask("request_revive")
+	elif event.is_action_pressed("flashlight") and game.is_night() and not trapped:
+		_open_cameras()
+
+
+func _handle_cameras(event: InputEvent) -> void:
+	if event.is_action_pressed("use") or event.is_action_pressed("move_right"):
+		camera_view.next()
+	elif event.is_action_pressed("move_left"):
+		camera_view.next(-1)
+	elif event.is_action_pressed("interact") or event.is_action_pressed("drop") or event.is_action_pressed("flashlight") or event.is_action_pressed("jump"):
+		_close_cameras()
+
+
+func _open_cameras() -> void:
+	var game: Game = _game()
+	if game == null or camera_view == null:
+		return
+	var views: Array[Marker3D] = game.map.cameras()
+	views = views.slice(0, CameraConsole.available(views.size(), game.has_upgrade(Upgrades.CAMERAS)))
+	watching_cameras = camera_view.open(views, _camera)
+	_show_own_body(watching_cameras)
+
+
+func _close_cameras() -> void:
+	if camera_view == null or not watching_cameras:
+		return
+	camera_view.close()
+	watching_cameras = false
+	_show_own_body(false)
+
+
+## En primera persona el cuerpo propio solo da sombra; por las cámaras sí se ve.
+func _show_own_body(show_it: bool) -> void:
+	for mesh: MeshInstance3D in LowPoly.meshes(_model):
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if show_it else GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
 func _physics_process(delta: float) -> void:
@@ -265,12 +363,12 @@ func _physics_process(delta: float) -> void:
 	var game: Game = _game()
 	var active: bool = _mouse_captured()
 	var input_dir := Vector2.ZERO
-	if active and _slip_left <= 0.0:
+	if active and _slip_left <= 0.0 and not watching_cameras:
 		input_dir = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var sprinting: bool = active and _held("sprint") and input_dir != Vector2.ZERO and not is_ghost
 	var on_wet: bool = not is_ghost and game != null and game.is_wet_at(global_position)
 
-	var speed: float = GHOST_SPEED if is_ghost else (SPRINT_SPEED if sprinting else WALK_SPEED)
+	var speed: float = _move_speed(sprinting, game)
 	var target: Vector3 = global_basis * compute_target_velocity(input_dir, speed)
 	var accel: float = WET_ACCELERATION if on_wet else ACCELERATION
 	velocity.x = move_toward(velocity.x, target.x, accel * delta)
@@ -281,7 +379,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= GRAVITY * delta
 
-	if on_wet and sprinting and is_on_floor() and should_slip(randf(), delta):
+	if on_wet and sprinting and is_on_floor() and should_slip(randf(), delta * _slip_factor(game)):
 		_start_slip()
 	if _slip_left > 0.0:
 		_slip_left -= delta
@@ -290,19 +388,30 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_update_walkie(delta, game, active)
+	_update_flashlight(delta, game)
 	_update_work(delta, game, active)
 
 
 func _process(delta: float) -> void:
+	_announce_left = maxf(_announce_left - delta, 0.0)
 	_animate(delta)
 	if is_local():
 		_animate_view(delta)
 		return
 	_update_remote_visibility()
-	_occlusion_timer -= delta
-	if _occlusion_timer <= 0.0:
-		_occlusion_timer = OCCLUSION_CHECK_SECONDS
-		_update_voice_occlusion()
+
+
+func _move_speed(sprinting: bool, game: Game) -> float:
+	if is_ghost:
+		return GHOST_SPEED
+	var speed: float = SPRINT_SPEED if sprinting else WALK_SPEED
+	if sprinting and game != null and game.has_upgrade(Upgrades.SNEAKERS):
+		speed *= Upgrades.SPRINT_FACTOR
+	return speed * HEAVY_FACTOR if held_tool == ToolKind.Kind.BAG else speed
+
+
+func _slip_factor(game: Game) -> float:
+	return Upgrades.SLIP_FACTOR if game != null and game.has_upgrade(Upgrades.SHOES) else 1.0
 
 
 ## Velocidad horizontal deseada en espacio local a partir del input (x = derecha, y = atrás).
@@ -354,8 +463,28 @@ func carried_bucket() -> Bucket:
 
 
 func interaction_hint() -> String:
-	if is_ghost:
+	if is_ghost or watching_cameras:
 		return ""
+	var trick: String = _mischief_hint()
+	if not trick.is_empty():
+		var normal: String = _plain_hint()
+		return trick if normal.is_empty() else normal + "\n" + trick
+	return _plain_hint()
+
+
+## Lo que se puede hacer con la tecla de trampas: quedarse un objeto perdido o sabotear.
+func _mischief_hint() -> String:
+	if held_tool == ToolKind.Kind.LOST:
+		return "%s: quedártelo (+%d € para ti)" % [Controls.binding_text("mischief"), Economy.POCKET_VALUE]
+	var game: Game = _game()
+	var target: Interactable = interact_target() as Interactable
+	if target == null or game == null or not game.is_night() or not game.betrayal.i_am_traitor:
+		return ""
+	var what: String = target.sabotage_hint()
+	return "" if what.is_empty() else "%s: %s" % [Controls.binding_text("mischief"), what]
+
+
+func _plain_hint() -> String:
 	var target: Node = interact_target()
 	if target != null:
 		return target.interaction_hint(self)
@@ -373,7 +502,7 @@ func _start_slip() -> void:
 	velocity += -global_basis.z * SLIP_PUSH
 	var game: Game = _game()
 	if game != null:
-		game.call_server("report_slip")
+		game.chores.ask("report_slip")
 
 
 func _update_walkie(delta: float, game: Game, active: bool) -> void:
@@ -381,9 +510,21 @@ func _update_walkie(delta: float, game: Game, active: bool) -> void:
 	var night: bool = game != null and game.is_night()
 	walkie_talking = active and night and not is_ghost and walkie_battery > 0.0 and _held("walkie")
 	if walkie_talking:
-		walkie_battery = drain_battery(walkie_battery, delta)
+		walkie_battery = drain_battery(walkie_battery, delta / _battery_factor(game))
 	if walkie_talking != was_talking:
 		Sfx.play("walkie_on" if walkie_talking else "walkie_off", -8.0)
+
+
+func _update_flashlight(delta: float, game: Game) -> void:
+	if not flashlight_on or is_ghost or game == null or not game.is_night():
+		return
+	flashlight_battery = maxf(flashlight_battery - delta / (FLASHLIGHT_SECONDS * _battery_factor(game)), 0.0)
+	if flashlight_battery <= 0.0:
+		flashlight_on = false
+
+
+func _battery_factor(game: Game) -> float:
+	return Upgrades.BATTERY_FACTOR if game != null and game.has_upgrade(Upgrades.BATTERY) else 1.0
 
 
 ## Mientras se mantiene "usar": frotar lo que se mira, recoger un charco o mojar el suelo.
@@ -392,7 +533,7 @@ func _update_work(delta: float, game: Game, active: bool) -> void:
 	var node: Node = null
 	var point := Vector3.ZERO
 	var sound: Work = Work.NONE
-	if game != null and active and not is_ghost and not game.is_summary() and _held("use"):
+	if game != null and active and not is_ghost and not watching_cameras and not game.is_summary() and _held("use"):
 		var target: Node = interact_target()
 		if target is Cleanable and (target as Cleanable).can_scrub(held_tool, tool_state):
 			kind = WorkTarget.CLEANABLE
@@ -431,12 +572,12 @@ func _flush_work(game: Game) -> void:
 	match _work_kind:
 		WorkTarget.CLEANABLE:
 			if is_instance_valid(_work_node):
-				game.call_server("request_scrub", [game.get_path_to(_work_node), _work_point, seconds])
+				game.chores.ask("request_scrub", [game.get_path_to(_work_node), _work_point, seconds])
 		WorkTarget.PUDDLE:
 			if is_instance_valid(_work_node):
-				game.call_server("request_dry", [game.get_path_to(_work_node), seconds])
+				game.chores.ask("request_dry", [game.get_path_to(_work_node), seconds])
 		WorkTarget.FLOOR:
-			game.call_server("request_wet_floor", [_work_point, seconds])
+			game.chores.ask("request_wet_floor", [_work_point, seconds])
 
 
 ## Tecla mantenida o, con el ajuste de accesibilidad, alternada con una pulsación.
@@ -534,6 +675,8 @@ func _update_hand() -> void:
 func _update_ghost_state() -> void:
 	if _model == null:
 		return
+	if is_ghost:
+		_close_cameras()
 	collision_mask = Layers.GHOST_MASK if is_ghost else Layers.PLAYER_MASK
 	collision_layer = 0 if is_ghost else Layers.PLAYERS
 	if _flashlight:
@@ -553,47 +696,10 @@ func _update_remote_visibility() -> void:
 	var seen: bool = not is_ghost or (local != null and local.is_ghost)
 	_model.visible = seen
 	_nameplate.visible = seen
-
-
-## Si hay una pared entre quien escucha y este jugador, la voz suena apagada.
-func _update_voice_occlusion() -> void:
-	var listener: Player = Voice.local_player
-	if listener == null:
-		return
-	var query := PhysicsRayQueryParameters3D.create(listener.head_origin(), head_origin(), Layers.WALLS)
-	var blocked: bool = not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
-	_voice_speaker.attenuation_filter_cutoff_hz = 900.0 if blocked else 20500.0
-	_voice_speaker.volume_db = -8.0 if blocked else 0.0
-
-
-## Reproduce un trozo de voz de este jugador en el equipo de `listener`.
-func play_voice(frames: PackedVector2Array, sample_rate: int, on_walkie: bool, listener: Player) -> void:
 	var game: Game = _game()
-	var night: bool = game != null and game.is_night()
-	var route: int = VoiceRouting.route(is_ghost, listener.is_ghost, on_walkie, night, listener.walkie_battery > 0.0)
-	if route & VoiceRouting.PROXIMITY:
-		_push_frames(_voice_speaker, frames, sample_rate)
-	if route & VoiceRouting.WALKIE:
-		_push_frames(_walkie_speaker, frames, sample_rate)
-	if route & VoiceRouting.GHOST_CLEAR:
-		_push_frames(_ghost_speaker, frames, sample_rate)
-	if route & VoiceRouting.GHOST_LEAK and randf() > GHOST_LEAK_DROP_CHANCE:
-		_push_frames(_ghost_leak_speaker, frames, sample_rate)
-
-
-func _push_frames(speaker: Node, frames: PackedVector2Array, sample_rate: int) -> void:
-	var generator := speaker.get("stream") as AudioStreamGenerator
-	if generator == null:
-		return
-	if not is_equal_approx(generator.mix_rate, sample_rate):
-		generator.mix_rate = sample_rate
-		speaker.call("stop")
-		speaker.call("play")
-	var playback := speaker.call("get_stream_playback") as AudioStreamGeneratorPlayback
-	if playback == null:
-		return
-	if playback.can_push_buffer(frames.size()):
-		playback.push_buffer(frames)
+	var marked: bool = game != null and game.betrayal.known_traitor == peer_id() and local != null and local.is_ghost
+	_nameplate.modulate = Color(1.0, 0.25, 0.2) if marked else Color.WHITE
+	_nameplate.text = Network.player_name(peer_id()) + ("\n¡EL TRAIDOR!" if marked else "")
 
 
 func _mouse_captured() -> bool:

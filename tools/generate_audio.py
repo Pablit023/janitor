@@ -217,6 +217,93 @@ def make_sfx():
     save_wav("zip", osc(sweep(380, 1700, 0.16, 1.5), 0.16, "tri") * adsr(int(SR * 0.16), 0.01, 0.03, 0.8, 0.04), 0.4)
 
 
+# --- Efectos de la semana, lo paranormal y el traidor (v0.6) ---------------------
+# Van en su propia función y con su propio generador para no cambiar los sonidos de antes.
+
+def make_sfx_v06():
+    r = np.random.default_rng(606)
+
+    def rnoise(dur):
+        return r.uniform(-1, 1, int(SR * dur))
+
+    # Megafonía: ding-dong de centro comercial y un poco de soplido de altavoz.
+    chime = place([(0.0, bell(784.0, 0.9, 4.5)), (0.42, bell(622.3, 1.1, 4.0))], 1.6)
+    hiss = band(rnoise(1.6), 1200, 5000) * 0.05
+    save_wav("megaphone", band(chime, 250, 4500) + hiss, 0.55)
+
+    # Maniquí: crujido de plástico y un arrastre corto.
+    creak = band(osc(sweep(140, 95, 0.35) * (1 + 0.15 * np.sign(np.sin(2 * np.pi * 37 * t(0.35)))), 0.35, "saw"), 150, 2200)
+    scrape = band(rnoise(0.3), 600, 3500) * np.sin(np.linspace(0, np.pi, int(SR * 0.3)))
+    save_wav("mannequin", place([(0.0, creak * adsr(int(SR * 0.35), 0.01, 0.05, 0.8, 0.1)), (0.05, scrape * 0.5)], 0.45), 0.55)
+
+    # Susto: golpe grave y chirrido que sube.
+    shriek = band(osc(sweep(400, 1600, 0.5, 0.6), 0.5, "saw"), 300, 5000) * adsr(int(SR * 0.5), 0.005, 0.1, 0.6, 0.2)
+    save_wav("scare", place([(0.0, thump(90, 35, 0.3, 500, 1.0)), (0.02, shriek * 0.6)], 0.6), 0.8)
+
+    # Babas: chapoteo espeso y burbujas graves.
+    glop = []
+    for _ in range(6):
+        f = r.uniform(120, 320)
+        d = r.uniform(0.06, 0.12)
+        glop.append((r.uniform(0, 0.4), osc(sweep(f, f * 2.2, d), d) * np.hanning(int(SR * d)) * r.uniform(0.4, 0.8)))
+    save_wav("slime", band(rnoise(0.5), 100, 1200) * decay(int(SR * 0.5), 6) * 0.6 + place(glop, 0.5), 0.6)
+
+    # Persiana metálica: traqueteo que baja y golpe al final.
+    rattle = band(rnoise(1.0), 700, 5000) * (0.5 + 0.5 * (np.sin(2 * np.pi * 22 * t(1.0)) > 0))
+    save_wav("shutter", place([(0.0, rattle * np.linspace(1, 0.7, int(SR * 1.0)) * 0.6), (0.95, thump(160, 60, 0.2, 1500, 1.0))], 1.2), 0.6)
+
+    # Alguien forzando la persiana: dos golpes de chapa.
+    bang = band(rnoise(0.25), 400, 4000) * decay(int(SR * 0.25), 16)
+    save_wav("shutter_bang", place([(0.0, thump(190, 70, 0.18, 1800, 1.0)), (0.0, bang), (0.33, thump(170, 65, 0.2, 1500, 0.9)), (0.33, bang * 0.8)], 0.7), 0.75)
+
+    # Ladrón atrapado: silbato de guarda, corto y largo.
+    def whistle(dur):
+        trill = 2300 * (1 + 0.035 * np.sign(np.sin(2 * np.pi * 28 * t(dur))))
+        return (osc(trill, dur) + band(rnoise(dur), 2000, 5000) * 0.25) * adsr(int(SR * dur), 0.01, 0.03, 0.9, 0.05)
+    save_wav("caught", place([(0.0, whistle(0.14)), (0.2, whistle(0.42))], 0.7), 0.5)
+
+    # Timbre de colegio que suena solo a las tres: dos timbrazos y silencio, en bucle.
+    ring = band(osc(1180, 1.1, "square") + osc(1490, 1.1, "square"), 600, 6000) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 17 * t(1.1)))) * adsr(int(SR * 1.1), 0.01, 0.05, 0.9, 0.25)
+    save_wav("bell_loop", place([(0.0, ring), (1.5, ring * 0.8)], 5.0), 0.35)
+
+    # Cuadro eléctrico: chasquido, zumbido que se apaga.
+    hum = band(osc(sweep(100, 40, 0.8), 0.8, "square"), 60, 1500) * decay(int(SR * 0.8), 4)
+    save_wav("breaker", place([(0.0, band(rnoise(0.02), 2000, 9000) * decay(int(SR * 0.02), 300)), (0.0, thump(300, 80, 0.08, 3000, 0.8)), (0.03, hum * 0.6)], 0.9), 0.6)
+
+    # Denuncia: zumbador de concurso.
+    save_wav("accuse", band(osc(196, 0.6, "square") + osc(201, 0.6, "square"), 100, 2500) * adsr(int(SR * 0.6), 0.005, 0.05, 0.9, 0.05), 0.55)
+
+    # Traidor: acorde disonante bajito.
+    tense = sum(band(osc(f, 1.6, "saw"), 60, 900) for f in [98.0, 103.8, 146.8]) * np.linspace(0, 1, int(SR * 1.6)) ** 0.5 * decay(int(SR * 1.6), 1.2)
+    save_wav("traitor", tense, 0.6)
+
+    # Cámaras: clic y estática.
+    save_wav("camera", place([(0.0, osc(1500, 0.02) * decay(int(SR * 0.02), 250)), (0.01, band(rnoise(0.18), 1500, 7000) * decay(int(SR * 0.18), 18) * 0.6)], 0.2), 0.35)
+
+    # Música de ascensor que suena sola: bossa lenta y desafinada, en bucle de 8 compases.
+    beat = 0.5
+    bars = 8
+    dur = beat * 4 * bars
+    x = np.zeros(int(SR * dur))
+    chords = [[57, 60, 64, 67], [62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71]]
+    for bar in range(bars):
+        notes = chords[bar % 4]
+        start = bar * beat * 4
+        for k, n in enumerate(notes):
+            f = 440.0 * 2 ** ((n - 69) / 12) * (1 + 0.012 * np.sin(2 * np.pi * 0.3 * t(beat * 3.5)))
+            tone = osc(f, beat * 3.5, "tri") * adsr(int(SR * beat * 3.5), 0.02, 0.3, 0.5, 0.4) * 0.18
+            i0 = int(SR * (start + k * 0.03))
+            x[i0:i0 + len(tone)] += tone[: len(x) - i0]
+        for step in range(8):
+            if step in (0, 3, 6):
+                f = 440.0 * 2 ** ((notes[0] - 12 - 69) / 12)
+                b = osc(f, beat * 0.9) * decay(int(SR * beat * 0.9), 5) * 0.35
+                i0 = int(SR * (start + step * beat * 0.5))
+                x[i0:i0 + len(b)] += b[: len(x) - i0]
+    wobble = 1 + 0.25 * np.sin(2 * np.pi * 0.17 * t(dur))
+    save_wav("elevator_loop", band(x * wobble, 120, 3200) + band(rnoise(dur), 2000, 6000) * 0.01, 0.45)
+
+
 # --- Música ---------------------------------------------------------------------
 
 def midi(n):
@@ -397,6 +484,10 @@ def make_night():
 if __name__ == "__main__":
     os.makedirs(os.path.join(OUT, "sfx"), exist_ok=True)
     os.makedirs(os.path.join(OUT, "music"), exist_ok=True)
+    import sys
+    make_sfx_v06()
+    if "--solo-nuevos" in sys.argv:
+        raise SystemExit(0)
     make_sfx()
     make_day()
     make_lobby()

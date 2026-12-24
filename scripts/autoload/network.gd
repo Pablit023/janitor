@@ -15,9 +15,13 @@ const QUICK_PHASE_SECONDS: float = 120.0
 
 ## peer_id -> nombre visible.
 var players: Dictionary = {}
+## peer_id -> gorro que lleva (ver Hats).
+var hats: Dictionary = {}
 var local_name: String = ""
 ## Ajustes de la partida que el anfitrión reparte al empezar.
-var settings: Dictionary = {"phase_seconds": NORMAL_PHASE_SECONDS, "traitor": false}
+var settings: Dictionary = {
+	"phase_seconds": NORMAL_PHASE_SECONDS, "traitor": true, "map": GameMap.DEFAULT_MAP, "week": {}, "player_count": 1,
+}
 var in_game: bool = false
 ## Último mensaje para enseñar en la sala (por ejemplo, una desconexión).
 var last_status: String = ""
@@ -39,6 +43,7 @@ func host(port: int = DEFAULT_PORT) -> Error:
 		return err
 	multiplayer.multiplayer_peer = peer
 	players = {1: clean_name(local_name, 1)}
+	hats = {1: Settings.value("hat")}
 	in_game = false
 	_set_status("Partida creada. Tus amigos se unen con tu IP, puerto %d." % port)
 	player_list_changed.emit()
@@ -61,6 +66,7 @@ func leave() -> void:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	players.clear()
+	hats.clear()
 	in_game = false
 	player_list_changed.emit()
 
@@ -83,11 +89,26 @@ func player_name(peer_id: int) -> String:
 	return players.get(peer_id, "Conserje")
 
 
-## Solo el anfitrión: empieza la partida en todos los equipos.
+func player_hat(peer_id: int) -> String:
+	return Hats.clean_id(hats.get(peer_id, Hats.DEFAULT))
+
+
+## Solo el anfitrión: empieza una semana nueva en todos los equipos.
 func start_game() -> void:
+	_start_shift(WorkWeek.create(randi()))
+
+
+## Solo el anfitrión: pasa al día siguiente de la semana.
+func next_shift(week: WorkWeek) -> void:
+	_start_shift(week.next_shift(randi()))
+
+
+func _start_shift(week: WorkWeek) -> void:
 	if not multiplayer.is_server():
 		return
 	in_game = true
+	settings["week"] = week.to_dict()
+	settings["player_count"] = players.size()
 	_load_game.rpc(settings)
 
 
@@ -120,7 +141,7 @@ func _load_lobby() -> void:
 
 
 @rpc("any_peer", "reliable")
-func _register(player_name_text: String) -> void:
+func _register(player_name_text: String, hat: String) -> void:
 	if not multiplayer.is_server():
 		return
 	var id: int = multiplayer.get_remote_sender_id()
@@ -129,7 +150,8 @@ func _register(player_name_text: String) -> void:
 		_rejected.rpc_id(id, "La partida ya ha empezado. Espera a que vuelvan a la sala.")
 		return
 	players[id] = clean_name(player_name_text, id)
-	_sync_players.rpc(players)
+	hats[id] = Hats.clean_id(hat)
+	_sync_players.rpc(players, hats)
 
 
 @rpc("authority", "reliable")
@@ -139,8 +161,9 @@ func _rejected(reason: String) -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _sync_players(list: Dictionary) -> void:
+func _sync_players(list: Dictionary, new_hats: Dictionary) -> void:
 	players = list
+	hats = new_hats
 	player_list_changed.emit()
 
 
@@ -152,12 +175,13 @@ func _on_peer_disconnected(id: int) -> void:
 	if not multiplayer.is_server():
 		return
 	if players.erase(id):
-		_sync_players.rpc(players)
+		hats.erase(id)
+		_sync_players.rpc(players, hats)
 
 
 func _on_connected_to_server() -> void:
 	_set_status("Conectado. Esperando a que el anfitrión empiece.")
-	_register.rpc_id(1, local_name)
+	_register.rpc_id(1, local_name, Settings.value("hat"))
 
 
 func _on_connection_failed() -> void:

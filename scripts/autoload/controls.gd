@@ -12,10 +12,12 @@ const ACTION_NAMES: Dictionary = {
 	"jump": "Saltar",
 	"sprint": "Correr",
 	"use": "Usar la herramienta",
-	"interact": "Coger o arrastrar",
+	"interact": "Coger, usar o atrapar",
 	"drop": "Soltar la herramienta",
 	"flashlight": "Linterna",
 	"walkie": "Hablar por el walkie",
+	"mischief": "Trampas (bolsillo, sabotaje)",
+	"accuse": "Denunciar a un traidor",
 	"revive": "Revivir (fantasma)",
 }
 
@@ -30,6 +32,8 @@ const DEFAULT_KEYS: Dictionary = {
 	"drop": KEY_G,
 	"flashlight": KEY_F,
 	"walkie": KEY_V,
+	"mischief": KEY_T,
+	"accuse": KEY_C,
 	"revive": KEY_R,
 	"pause": KEY_ESCAPE,
 }

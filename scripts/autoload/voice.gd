@@ -72,7 +72,7 @@ func _receive_voice(data: PackedByteArray, sample_rate: int, on_walkie: bool) ->
 	var speaker: Player = _players.get(multiplayer.get_remote_sender_id())
 	if speaker == null or local_player == null or not is_instance_valid(speaker):
 		return
-	speaker.play_voice(VoiceCodec.decode(data), sample_rate, on_walkie, local_player)
+	speaker.voice.play(VoiceCodec.decode(data), sample_rate, on_walkie, local_player)
 
 
 func _setup_buses() -> void:

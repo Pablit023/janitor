@@ -1,5 +1,6 @@
 extends Node
-## Ajustes del jugador: vídeo, audio, accesibilidad y teclas. Se guardan en user://ajustes.cfg.
+## Ajustes del jugador: vídeo, audio, accesibilidad y teclas, y lo que conserva entre partidas (gorro y
+## turnos superados, que desbloquean gorros). Se guardan en user://ajustes.cfg.
 
 signal changed
 
@@ -38,6 +39,9 @@ const DEFAULTS: Dictionary = {
 	"reduce_motion": false,
 	"toggle_hold": false,
 	"high_contrast": false,
+	"hat": "cap",
+	"shifts_survived": 0,
+	"weeks_completed": 0,
 }
 
 var _values: Dictionary = DEFAULTS.duplicate()

@@ -14,4 +14,4 @@ const GHOST_MASK: int = FLOOR
 ## Lo que choca un ladrón.
 const THIEF_MASK: int = WALLS | FLOOR
 ## Lo que mira el rayo de interacción del jugador.
-const INTERACT_MASK: int = WALLS | INTERACTABLES | FLOOR
+const INTERACT_MASK: int = WALLS | INTERACTABLES | FLOOR | THIEVES
