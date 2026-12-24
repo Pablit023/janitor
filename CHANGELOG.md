@@ -43,7 +43,7 @@ Cada feature o fix añade su entrada en el mismo PR que lo introduce.
 
 ### Changed
 
-- Rediseño completo de los gráficos con un solo estilo, de dibujo animado: luz en dos tonos con sombras de color en vez de brillos y texturas realistas, contorno de tinta (calidad media y alta), paredes con zócalo pintado por zonas, suelos y cielo nuevos, y noche azul con charcos de luz roja y luna por el lucernario.
+- Rediseño completo de los gráficos con un solo estilo, de dibujo animado: luz en dos tonos con sombras de color en vez de brillos y texturas realistas, contorno de tinta (calidad media y alta), paredes con zócalo pintado por zonas, suelos y cielo nuevos, y noche azul y oscura con charcos de luz roja y luna por el lucernario, para que la linterna haga falta.
 - Personajes nuevos (cabeza grande, peto y guantes), coches, estanterías con género distinto en cada tienda, y manchas y roña de los cristales que encogen al limpiarlas.
 - Carteles, relojes, banderines, setos, árboles y casas en el horizonte en los dos mapas.
 - Los modelos se montan en bastante menos tiempo, así que los mapas cargan antes.

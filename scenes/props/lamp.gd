@@ -7,7 +7,7 @@ extends Node3D
 ## Los fantasmas pueden hacerlas parpadear.
 
 const DAY_ENERGY: float = 0.85
-const EMERGENCY_ENERGY: float = 0.75
+const EMERGENCY_ENERGY: float = 0.5
 const DAY_COLOR: Color = Color(1.0, 0.9, 0.72)
 const EMERGENCY_COLOR: Color = Color(1.0, 0.32, 0.3)
 ## Caída muy suave: la luz llena la sala en vez de quemar lo que tiene cerca.
@@ -17,7 +17,7 @@ const EMERGENCY_ATTENUATION: float = 1.1
 const EMERGENCY_RANGE: float = 7.0
 ## Un lucernario no se apaga de noche: deja pasar la luna.
 const MOON_COLOR: Color = Color(0.5, 0.68, 1.0)
-const MOON_ENERGY: float = 0.4
+const MOON_ENERGY: float = 0.18
 const SHADOW_BIAS: float = 0.12
 const SHADOW_NORMAL_BIAS: float = 2.5
 const LIGHT_DROP: float = 0.5

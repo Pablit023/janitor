@@ -31,7 +31,10 @@ Marca "Partida rápida" para fases de 2 minutos en vez de 10.
 
 - El anfitrión pulsa **Crear partida**. Los demás escriben la IP del anfitrión y pulsan **Unirse**.
 - En la misma red local vale la IP local del anfitrión (por ejemplo `192.168.1.20`).
-- Por internet, el anfitrión tiene que abrir el puerto **UDP 7777** en su router, o todos usáis una VPN tipo Tailscale, Radmin o Hamachi y os unís con la IP que os dé. Esto desaparecerá al integrar Steam.
+- Por internet y gratis, sin tocar el router: todos instaláis [Radmin VPN](https://www.radmin-vpn.com/) (solo Windows), uno crea una red con nombre y contraseña, los demás entran en ella, y os unís con la IP que Radmin le da al anfitrión. [Tailscale](https://tailscale.com/pricing) también vale (gratis hasta 6 personas).
+- Si Windows pregunta por el cortafuegos al crear la partida, hay que permitir el acceso. En redes que Windows marca como públicas, también en esas.
+- Sin VPN, el anfitrión tiene que abrir el puerto **UDP 7777** en su router.
+- Todos necesitan la misma versión del juego (el número sale en la esquina de la sala).
 - Mejor con cascos: la voz todavía no cancela el eco.
 
 ### Probar dos jugadores en un solo PC

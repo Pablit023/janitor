@@ -9,13 +9,13 @@ const NIGHT_SKY: Dictionary = {"top": Color(0.05, 0.06, 0.2), "horizon": Color(0
 const SUN_COLOR: Color = Color(1.0, 0.93, 0.78)
 const SUN_ENERGY: float = 1.15
 const MOON_COLOR: Color = Color(0.55, 0.68, 1.0)
-const MOON_ENERGY: float = 0.6
+const MOON_ENERGY: float = 0.3
 
 const DAY_AMBIENT_COLOR: Color = Color(0.86, 0.87, 1.0)
 const DAY_AMBIENT: float = 0.52
 const NIGHT_AMBIENT_COLOR: Color = Color(0.48, 0.6, 1.0)
-const NIGHT_AMBIENT: float = 0.15
-const BLACKOUT_AMBIENT: float = 0.1
+const NIGHT_AMBIENT: float = 0.055
+const BLACKOUT_AMBIENT: float = 0.03
 
 const DAY_INK: Color = Color(0.13, 0.09, 0.2)
 const NIGHT_INK: Color = Color(0.012, 0.01, 0.03)
