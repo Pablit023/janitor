@@ -114,7 +114,7 @@ func handle_accuse_key(event: InputEvent) -> bool:
 func on_phase_changed(phase: ShiftRules.Phase, summary: Dictionary) -> void:
 	match phase:
 		ShiftRules.Phase.DAY:
-			notify("Turno de %s. Las herramientas y los cubos están en el cuarto de LIMPIEZA." % _week.day_name(), 6.0)
+			notify("Turno del %s. Las herramientas y los cubos están en el cuarto de LIMPIEZA." % _week.day_name(), 6.0)
 		ShiftRules.Phase.NIGHT:
 			notify("Ha caído la noche. Ahora sois los guardas: que no roben nada.", 6.0)
 		ShiftRules.Phase.SUMMARY:
@@ -176,7 +176,7 @@ func _update_player(game: Game, me: Player) -> void:
 	_role_label.visible = game.betrayal.i_am_traitor and night
 
 	_ghost_overlay.visible = me.is_ghost
-	_ghost_label.visible = me.is_ghost
+	_ghost_label.visible = me.is_ghost and not game.is_summary()
 	if me.is_ghost:
 		_ghost_label.text = _ghost_text(game, me)
 
@@ -221,6 +221,9 @@ func _refresh_suspects(game: Game) -> void:
 
 func _show_summary(summary: Dictionary) -> void:
 	_pause.visible = false
+	_notices.visible = false
+	_boss_left = 0.0
+	_boss_panel.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_summary.show_summary(summary, _week, multiplayer.is_server())
 
@@ -256,6 +259,8 @@ func _build() -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# El tema de la ventana no pasa a través de un CanvasLayer.
+	root.theme = get_tree().root.theme
 	add_child(root)
 
 	_ghost_overlay = ColorRect.new()
@@ -323,7 +328,7 @@ func _build() -> void:
 	_ghost_label.visible = false
 
 	_accuse_panel = PanelContainer.new()
-	_center(_accuse_panel, 0.5, 70, 170)
+	_center(_accuse_panel, 0.5, 110, 170)
 	_accuse_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_accuse_panel.visible = false
 	root.add_child(_accuse_panel)

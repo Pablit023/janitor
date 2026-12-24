@@ -22,10 +22,11 @@ const PAINTS: Dictionary = {
 	"trim": Color(0.36, 0.34, 0.33), "asphalt": Color(0.2, 0.2, 0.22), "sidewalk": Color(0.6, 0.6, 0.58),
 	"ground": Color(0.36, 0.42, 0.33), "line": Color(0.85, 0.85, 0.8), "doormat": Color(0.2, 0.18, 0.17),
 	"books": Color(0.6, 0.66, 0.55), "sports": Color(0.58, 0.72, 0.72), "cafe": Color(0.68, 0.53, 0.42),
-	"pharma": Color(0.84, 0.9, 0.87),
+	"pharma": Color(0.84, 0.9, 0.87), "classroom": Color(0.8, 0.79, 0.64), "gym": Color(0.76, 0.62, 0.46),
+	"lab": Color(0.68, 0.78, 0.78),
 }
 ## Pinturas de pared con relieve de gotelé.
-const PLASTERED: Array[String] = ["corridor", "clothes", "electro", "toys", "booth", "storage", "food", "exterior", "books", "sports", "cafe", "pharma"]
+const PLASTERED: Array[String] = ["corridor", "clothes", "electro", "toys", "booth", "storage", "food", "exterior", "books", "sports", "cafe", "pharma", "classroom", "gym", "lab"]
 ## Superficies de baldosas: [color A, color B, junta, tamaño, ancho de junta, rugosidad, tablones, pared].
 const TILES: Dictionary = {
 	"floor_corridor": [Color(0.84, 0.81, 0.75), Color(0.76, 0.72, 0.66), Color(0.6, 0.57, 0.53), 1.0, 0.025, 0.16, false, false],
@@ -42,6 +43,8 @@ const TILES: Dictionary = {
 	"floor_sports": [Color(0.42, 0.52, 0.56), Color(0.38, 0.48, 0.52), Color(0.3, 0.38, 0.4), 1.0, 0.012, 0.7, false, false],
 	"floor_cafe": [Color(0.62, 0.47, 0.33), Color(0.55, 0.4, 0.28), Color(0.36, 0.26, 0.18), 0.25, 0.008, 0.35, true, false],
 	"floor_pharma": [Color(0.9, 0.92, 0.91), Color(0.78, 0.88, 0.84), Color(0.62, 0.68, 0.66), 0.5, 0.015, 0.15, false, false],
+	"floor_school": [Color(0.74, 0.77, 0.72), Color(0.58, 0.66, 0.62), Color(0.48, 0.52, 0.5), 0.5, 0.012, 0.2, false, false],
+	"floor_gym": [Color(0.76, 0.56, 0.35), Color(0.7, 0.5, 0.3), Color(0.5, 0.35, 0.2), 0.14, 0.005, 0.22, true, false],
 	"ceiling": [Color(0.9, 0.9, 0.88), Color(0.87, 0.87, 0.85), Color(0.68, 0.68, 0.67), 1.2, 0.03, 0.95, false, false],
 }
 ## Acabado de cada superficie de baldosas: [veteado, relieve de la junta].
@@ -50,6 +53,7 @@ const TILE_FINISH: Dictionary = {
 	"floor_toilets": [0.3, 1.0], "floor_booth": [0.5, 0.3], "floor_storage": [0.9, 0.3], "floor_food": [0.35, 1.0],
 	"toilets": [0.2, 1.0], "ceiling": [0.5, 0.6], "floor_plaza": [0.7, 0.8], "floor_books": [0.8, 0.5],
 	"floor_sports": [0.4, 0.3], "floor_cafe": [0.8, 0.5], "floor_pharma": [0.25, 1.0],
+	"floor_school": [0.5, 0.5], "floor_gym": [0.7, 0.3],
 }
 ## Caja de colisión de cada mueble (los que no salen aquí se pueden atravesar).
 const SOLIDS: Dictionary = {
@@ -57,10 +61,10 @@ const SOLIDS: Dictionary = {
 	"vending": Vector3(1.0, 1.9, 0.75), "atm": Vector3(0.8, 1.6, 0.5), "car": Vector3(1.8, 1.4, 4.2),
 	"lamp_post": Vector3(0.3, 4.5, 0.3), "clothes_rack": Vector3(0.6, 1.5, 2.2), "mannequin": Vector3(0.5, 1.8, 0.5),
 	"display_table": Vector3(2.2, 0.9, 1.0), "food_table": Vector3(1.5, 0.8, 1.5), "stall_panel": Vector3(0.08, 2.0, 1.7),
-	"fountain": Vector3(4.6, 0.6, 4.6),
+	"fountain": Vector3(4.6, 0.6, 4.6), "skeleton": Vector3(0.5, 1.8, 0.5), "mascot": Vector3(1.0, 2.0, 0.9),
+	"tree": Vector3(0.6, 3.0, 0.6),
 	"robot": Vector3(0.9, 2.0, 0.6), "teddy": Vector3(0.9, 1.3, 0.9), "tv_stand": Vector3(2.4, 0.5, 0.5),
 }
-
 
 var map_root: Node3D
 var geometry: Node3D
@@ -216,12 +220,12 @@ func _animate_prop(node_name: String, group: String) -> void:
 
 ## Puerta de la calle de 4 m: dintel, marco, felpudo, rótulo por fuera y salida de emergencia por dentro.
 ## outward apunta hacia la calle; top es hasta dónde sube la pared sobre la puerta.
-func _entrance(tag: String, base: Vector3, outward: Vector3, top: float) -> void:
+func _entrance(tag: String, base: Vector3, outward: Vector3, top: float, inside: String = "corridor") -> void:
 	var door_top: float = HEIGHT - 1.0
 	var along_x: bool = absf(outward.z) > 0.5
 	# Pintura de la cara que mira al lado negativo del eje y de la que mira al positivo.
-	var negative: String = "exterior" if outward.x + outward.z < 0 else "corridor"
-	var positive: String = "corridor" if outward.x + outward.z < 0 else "exterior"
+	var negative: String = "exterior" if outward.x + outward.z < 0 else inside
+	var positive: String = inside if outward.x + outward.z < 0 else "exterior"
 	if along_x:
 		_wall_x(tag + "Header", base.x - 2.0, base.x + 2.0, base.z, negative, positive, door_top, top)
 	else:

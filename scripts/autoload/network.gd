@@ -94,8 +94,11 @@ func player_hat(peer_id: int) -> String:
 
 
 ## Solo el anfitrión: empieza una semana nueva en todos los equipos.
-func start_game() -> void:
-	_start_shift(WorkWeek.create(randi()))
+## `first_day` solo se usa en pruebas, para empezar más avanzada la semana.
+func start_game(first_day: int = 0) -> void:
+	var week: WorkWeek = WorkWeek.create(randi())
+	week.day = clampi(first_day, 0, WorkWeek.DAYS - 1)
+	_start_shift(week)
 
 
 ## Solo el anfitrión: pasa al día siguiente de la semana.

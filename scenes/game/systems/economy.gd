@@ -41,7 +41,7 @@ func close_shift(outcome: ShiftRules.Outcome) -> Dictionary:
 	for award: Array in AWARDS:
 		var best: int = _best_in(award[0])
 		if best != 0:
-			lines.append("%s: %s (%d %s)" % [award[1], Network.player_name(best), stats[best][award[0]], award[2]])
+			lines.append("%s: %s (%s: %d)" % [award[1], Network.player_name(best), award[2], stats[best][award[0]]])
 	var summary: Dictionary = {
 		"title": ShiftRules.OUTCOME_TITLES.get(outcome, ""), "lines": lines, "survived": survived,
 		"finished": survived and week.is_last_day(), "pay": [], "total": 0,

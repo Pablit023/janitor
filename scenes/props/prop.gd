@@ -13,6 +13,9 @@ const HOP_SECONDS: float = 0.16
 const SHADOW_MAX_LIFT: float = 0.3
 
 static var _shadow_material: StandardMaterial3D
+## Mallas ya fundidas, por modelo y medidas: los muebles iguales comparten la suya y el turno
+## siguiente carga mucho antes.
+static var _meshes: Dictionary = {}
 
 ## Nombre de la función de Props que construye el modelo.
 @export var model: StringName = &"bench"
@@ -28,9 +31,8 @@ func _ready() -> void:
 	for child: Node in get_children():
 		if child.has_meta("generated"):
 			child.queue_free()
-	var source: Node3D = Props.build(model, args)
-	var mesh_instance: MeshInstance3D = LowPoly.merged(source)
-	source.free()
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.mesh = _merged_mesh()
 	_add_generated(mesh_instance)
 	if position.y < SHADOW_MAX_LIFT:
 		_add_shadow(mesh_instance.get_aabb())
@@ -45,6 +47,17 @@ func _ready() -> void:
 		shape.position.y = solid.y * 0.5
 		body.add_child(shape)
 		_add_generated(body)
+
+
+func _merged_mesh() -> Mesh:
+	var key: String = "%s%s" % [model, var_to_str(args)]
+	if not _meshes.has(key):
+		var source: Node3D = Props.build(model, args)
+		var merged: MeshInstance3D = LowPoly.merged(source)
+		_meshes[key] = merged.mesh
+		merged.free()
+		source.free()
+	return _meshes[key]
 
 
 ## Esconderlo (y dejar pasar) mientras lo que representa anda suelto por el edificio.

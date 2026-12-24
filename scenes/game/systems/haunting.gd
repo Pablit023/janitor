@@ -80,6 +80,11 @@ func haunts() -> Array[Haunt]:
 	return list
 
 
+## Las babas que siguen en el suelo.
+func active_slimes() -> Array[Cleanable]:
+	return _slimes.filter(func(slime: Cleanable) -> bool: return slime.active)
+
+
 ## Solo el anfitrión. Devuelve las babas del suceso, o null si ya no caben más.
 func start_event(kind: Kind) -> Cleanable:
 	var slime: Cleanable = null

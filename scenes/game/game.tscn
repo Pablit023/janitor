@@ -81,7 +81,8 @@ environment = SubResource("Environment_game")
 transform = Transform3D(0.819, 0.439, -0.369, 0, 0.643, 0.766, 0.574, -0.627, 0.527, 0, 20, 0)
 light_color = Color(1, 0.96, 0.88, 1)
 shadow_enabled = true
-directional_shadow_max_distance = 70.0
+directional_shadow_mode = 1
+directional_shadow_max_distance = 50.0
 
 [node name="Players" type="Node3D" parent="."]
 

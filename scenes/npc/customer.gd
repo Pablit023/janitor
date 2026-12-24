@@ -126,7 +126,8 @@ func _arrive() -> void:
 	if game.rng.randf() < SPILL_CHANCE and game.customers.try_spill(global_position):
 		_say.rpc("Uy, se me ha caído.")
 	elif game.rng.randf() < TALK_CHANCE:
-		_say.rpc(CHATTER[game.rng.randi() % CHATTER.size()])
+		var lines: Array = CHATTER if game.map.chatter.is_empty() else game.map.chatter
+		_say.rpc(lines[game.rng.randi() % lines.size()])
 
 
 func _fall_over() -> void:

@@ -16,6 +16,9 @@ const DEFAULT_MAP: String = "mall"
 @export var wings: Dictionary = {}
 ## Sonido del suceso musical de este mapa.
 @export var tune: String = "elevator_loop"
+## Cómo se llama a la gente que pasea de día y qué dice (vacío: lo de siempre).
+@export var visitor: String = "cliente"
+@export var chatter: Array = []
 
 @onready var nav_region: NavigationRegion3D = $NavRegion
 

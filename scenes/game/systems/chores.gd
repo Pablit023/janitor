@@ -82,6 +82,11 @@ func pending_tasks() -> Array[Node3D]:
 	return list
 
 
+## Manchas, cristales y váteres sin limpiar que tocan hoy, incluido lo que han ensuciado por el camino.
+func dirty_things() -> Array[Cleanable]:
+	return (game.map.cleanables() + _spills).filter(func(cleanable: Cleanable) -> bool: return cleanable.is_pending())
+
+
 func pending_spills() -> int:
 	return _spills.reduce(func(total: int, spill: Cleanable) -> int: return total + int(spill.is_pending()), 0)
 

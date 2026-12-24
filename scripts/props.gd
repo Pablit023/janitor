@@ -684,3 +684,18 @@ static func security_camera() -> Node3D:
 	LowPoly.cyl(root, 0.045, 0.03, Vector3(0, -0.1, -0.19), LowPoly.mat(DARK, 0.1), Vector3(PI * 0.5 - 0.35, 0, 0))
 	LowPoly.ball(root, 0.012, Vector3(0.04, -0.03, -0.2), LowPoly.glow(Color(1.0, 0.2, 0.15), 2.5))
 	return root
+
+
+## Árbol de copa redonda.
+static func tree(seed_value: int) -> Node3D:
+	var root := Node3D.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var height: float = rng.randf_range(2.3, 3.1)
+	var leaf: Material = LowPoly.mat(LEAF.lerp(Color(0.45, 0.55, 0.28), rng.randf()), 1.0)
+	LowPoly.cyl(root, 0.2, height, Vector3(0, height * 0.5, 0), LowPoly.mat(Color(0.4, 0.3, 0.22), 1.0), Vector3.ZERO, 0.13)
+	LowPoly.ball(root, 1.25, Vector3(0, height + 0.7, 0), leaf, Vector3(1.0, 0.85, 1.0))
+	for i: int in 4:
+		var angle: float = i * PI * 0.5 + rng.randf_range(-0.4, 0.4)
+		LowPoly.ball(root, rng.randf_range(0.7, 0.95), Vector3(cos(angle) * 0.85, height + rng.randf_range(0.2, 0.9), sin(angle) * 0.85), leaf)
+	return root

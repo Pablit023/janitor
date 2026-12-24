@@ -36,7 +36,8 @@ func _make_model() -> Node3D:
 
 
 func _rebuild_model() -> void:
-	if not is_node_ready() and not is_inside_tree():
+	# En los clientes, el estado de aparición llega antes de _ready: ya se montará entonces.
+	if not is_node_ready():
 		return
 	if _model != null:
 		_model.queue_free()

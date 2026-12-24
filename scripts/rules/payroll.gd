@@ -18,7 +18,7 @@ const PER_FALSE_ACCUSATION: int = -40
 const CONCEPTS: Dictionary = {
 	"orders_done": ["Encargos del jefe", PER_ORDER_DONE],
 	"orders_missed": ["Encargos sin hacer", PER_ORDER_MISSED],
-	"customer_falls": ["Clientes que han resbalado", PER_CUSTOMER_FALL],
+	"customer_falls": ["Visitas que han resbalado", PER_CUSTOMER_FALL],
 	"thieves_caught": ["Ladrones atrapados", PER_THIEF_CAUGHT],
 	"hauntings_solved": ["Sucesos paranormales resueltos", PER_HAUNTING_SOLVED],
 	"stolen": ["Robos", PER_ROBBERY],

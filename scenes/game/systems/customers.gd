@@ -12,7 +12,7 @@ const ENTRY_EVERY: float = 14.0
 ## Tiempo mínimo entre dos manchas de clientes (fracción del día) y cuántas puede haber sin limpiar.
 const SPILL_EVERY: float = 0.07
 const MAX_PENDING_SPILLS: int = 5
-const FALL_LINES: Array[String] = ["¡Un cliente se ha matado en un charco! Eso sale de vuestro sueldo.", "¡Otro cliente por los suelos! ¡Secad eso!"]
+const FALL_LINES: Array[String] = ["¡Un %s se ha matado en un charco! Eso sale de vuestro sueldo.", "¡Otro %s por los suelos! ¡Secad eso!"]
 
 var _entry_timer: float = 0.0
 var _next_spill: float = 0.1
@@ -50,7 +50,7 @@ func try_spill(world_position: Vector3) -> bool:
 func on_fell(person: Customer) -> void:
 	game.economy.count("customer_falls")
 	game.sound_at("slip", person.global_position, 0.0)
-	game.boss.say.rpc(FALL_LINES[game.rng.randi() % FALL_LINES.size()])
+	game.boss.say.rpc(FALL_LINES[game.rng.randi() % FALL_LINES.size()] % game.map.visitor)
 
 
 func _spawn() -> void:
