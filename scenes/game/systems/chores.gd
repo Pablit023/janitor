@@ -14,12 +14,18 @@ const WET_FLOOR_SECONDS: float = 1.0
 const DRY_FLOOR_SECONDS: float = 0.8
 const PUMP_INTERVAL: float = 0.15
 const FLOOR_TOLERANCE: float = 0.3
+## Al soltar algo: a qué distancia cae, a qué altura se mira si hay un mueble y cuánto se separa de él.
+const DROP_DISTANCE: float = 0.8
+const DROP_CHECK_HEIGHT: float = 0.3
+const DROP_MARGIN: float = 0.35
 
 var _puddles: Array[Puddle] = []
 var _spills: Array[Cleanable] = []
 ## Por jugador: enfriamientos y trabajo acumulado de las acciones que tardan.
 var _cooldowns: Dictionary = {}
 var _floor_work: Dictionary = {}
+## Por jugador: segundos de trabajo que puede gastar. Se llena con el tiempo real de partida.
+var _work_budget: Dictionary = {}
 
 
 func _prepare() -> void:
@@ -57,6 +63,11 @@ func server_phase_started(phase: ShiftRules.Phase) -> void:
 		for spill: Cleanable in _spills:
 			if spill.is_pending():
 				spill.dismiss.rpc()
+
+
+func server_tick(delta: float) -> void:
+	for id: int in _work_budget:
+		_work_budget[id] = minf(_work_budget[id] + delta, MAX_WORK_PER_REQUEST)
 
 
 func puddles() -> Array[Puddle]:
@@ -107,6 +118,8 @@ func request_pickup(pickup_path: NodePath) -> void:
 	var player: Player = _acting_player()
 	var pickup: ToolPickup = game.get_node_or_null(pickup_path) as ToolPickup
 	if player == null or pickup == null or not pickup.available or player.held_tool != ToolKind.Kind.NONE:
+		return
+	if ToolKind.is_delivery(pickup.kind) and game.phase != ShiftRules.Phase.DAY:
 		return
 	if not _within_reach(player, pickup.global_position):
 		return
@@ -164,9 +177,8 @@ func drop_tool(player: Player) -> void:
 	player.held_tool = ToolKind.Kind.NONE
 	player.held_pickup = null
 	if pickup != null:
-		var spot: Vector3 = player.global_position + player.global_basis * Vector3(0, 0, -0.8)
-		spot.y = 0.0
-		pickup.set_available.rpc(true, spot, state)
+		var spot: Vector3 = player.global_position + player.global_basis * Vector3(0, 0, -DROP_DISTANCE)
+		pickup.set_available.rpc(true, _reachable_spot(player, spot), state)
 
 
 ## Al caer la noche las bolsas y los objetos perdidos ya no sirven: se dejan donde estén.
@@ -213,7 +225,7 @@ func request_scrub(cleanable_path: NodePath, local_point: Vector3, seconds: floa
 		return
 	var better: String = Upgrades.SQUEEGEE if cleanable.kind == Cleanable.Kind.WINDOW else Upgrades.MOP
 	var speed: float = Upgrades.CLEANING_SPEED if game.has_upgrade(better) else 1.0
-	var finished: bool = cleanable.scrub(local_point, clampf(seconds, 0.0, MAX_WORK_PER_REQUEST) * speed)
+	var finished: bool = cleanable.scrub(local_point, _spend_work(player, seconds) * speed)
 	cleanable.broadcast_state()
 	if not finished:
 		return
@@ -265,7 +277,7 @@ func request_drag(bucket_path: NodePath) -> void:
 		return
 	var id: int = player.peer_id()
 	if bucket.carrier_id == id:
-		bucket.set_carrier.rpc(0, bucket.global_position)
+		bucket.set_carrier.rpc(0, _reachable_spot(player, bucket.global_position))
 		return
 	if bucket.carrier_id != 0 or not _within_reach(player, bucket.global_position):
 		return
@@ -354,10 +366,32 @@ func _cooldown_ready(player: Player, action: String, seconds: float) -> bool:
 	return true
 
 
+## Los segundos de trabajo que dice un cliente, sin pasarse de los que han transcurrido de verdad.
+func _spend_work(player: Player, seconds: float) -> float:
+	if not is_finite(seconds):
+		return 0.0
+	var budget: float = _work_budget.get(player.peer_id(), MAX_WORK_PER_REQUEST)
+	var spent: float = clampf(seconds, 0.0, budget)
+	_work_budget[player.peer_id()] = budget - spent
+	return spent
+
+
+## Dónde dejar algo en el suelo: si hay una pared o un mueble por medio, delante de él, para no perderlo dentro.
+func _reachable_spot(player: Player, spot: Vector3) -> Vector3:
+	var from := Vector3(player.global_position.x, DROP_CHECK_HEIGHT, player.global_position.z)
+	var to := Vector3(spot.x, DROP_CHECK_HEIGHT, spot.z)
+	var way: Vector3 = (to - from).normalized()
+	var query := PhysicsRayQueryParameters3D.create(from, to + way * DROP_MARGIN, Layers.WALLS)
+	var hit: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(query)
+	if not hit.is_empty():
+		to = from + way * maxf(from.distance_to(hit["position"]) - DROP_MARGIN, 0.0)
+	return Vector3(to.x, 0.0, to.z)
+
+
 ## Acumula trabajo de una acción que tarda; true cuando llega a `needed` (y se reinicia).
 func _work_done(player: Player, action: String, seconds: float, needed: float) -> bool:
 	var key: String = "%d:%s" % [player.peer_id(), action]
-	var total: float = _floor_work.get(key, 0.0) + clampf(seconds, 0.0, MAX_WORK_PER_REQUEST)
+	var total: float = _floor_work.get(key, 0.0) + _spend_work(player, seconds)
 	_floor_work[key] = 0.0 if total >= needed else total
 	return total >= needed
 
@@ -374,7 +408,7 @@ func _free_puddle() -> Puddle:
 func _release_buckets(player: Player) -> void:
 	for bucket: Bucket in game.map.buckets():
 		if bucket.carrier_id == player.peer_id():
-			bucket.set_carrier.rpc(0, bucket.global_position)
+			bucket.set_carrier.rpc(0, _reachable_spot(player, bucket.global_position))
 
 
 func _on_cleanable_cleaned(cleanable: Cleanable) -> void:

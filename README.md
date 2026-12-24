@@ -1,24 +1,29 @@
 # Janitor
 
-Juego cooperativo "friendslop" para 1 a 4 amigos: de día sois los conserjes de un centro comercial y de noche sus guardas de seguridad. Hecho con **Godot 4.3** y GDScript. El diseño completo está en [docs/diseño.md](docs/diseño.md).
+Juego cooperativo "friendslop" para 1 a 4 amigos: de día sois los conserjes de un edificio y de noche sus guardas de seguridad. Hecho con **Godot 4.3** y GDScript. El diseño completo está en [docs/diseño.md](docs/diseño.md).
 
 ## Qué hay jugable ahora
 
-Un turno completo en el centro comercial (versión reducida):
+**Una semana entera de trabajo**: cinco turnos, de lunes a viernes, en el **centro comercial** o en la **escuela**. Cada turno es un día (limpiar), una noche (vigilar) y un resumen con la nómina y la tienda. Si llegáis al viernes por la noche sin que os despidan, habéis ganado.
 
-- **Día:** coged herramientas en el cuarto de LIMPIEZA y cumplid la cuota (70 % de las tareas). Nada se limpia solo con mantener un botón: hay que pasar la fregona por toda la mancha, el limpiacristales por todo el escaparate y dar diez golpes de desatascador a cada váter.
-- **Cubo y fregona:** al terminar una mancha la fregona queda sucia y hay que meterla en el cubo. Del cubo sale limpia y mojada, y solo así puede mojar el suelo (un charco que resbala si corréis). Una fregona que no está mojada recoge el agua del suelo. El cubo se arrastra.
-- **Noche:** entran ladrones a por las cajas registradoras. Enfocadlos con la linterna para que huyan, o dejad charcos con la fregona mojada para que resbalen y suelten el botín. Si os pillan de cerca, os noquean. Con 3 robos, despedidos.
-- **Fantasmas:** quien cae se convierte en fantasma: atraviesa paredes, hace parpadear las luces para asustar ladrones y, con la energía llena, revive una vez por noche. Los vivos solo le oyen por el walkie, entrecortado.
-- **Voz:** de proximidad siempre; de noche, walkie con batería (mantener V).
+- **Día:** hay que cumplir la cuota (del 60 % de las tareas el lunes al 80 % el viernes; la cantidad depende de cuántos juguéis). Manchas, cristales, espejos, váteres atascados, bolsas de basura al contenedor y objetos perdidos a su caja... o a tu bolsillo. Nada se limpia manteniendo un botón: hay que pasar la herramienta por toda la superficie.
+- **Cubo y fregona:** al terminar una mancha la fregona queda sucia y hay que meterla en el cubo. Sale limpia y mojada, y solo así puede dejar un charco que resbala. Una fregona que no está mojada recoge el agua.
+- **El jefe** regaña por megafonía y marca encargos urgentes que se pagan aparte. **Los visitantes** ensucian por donde pasan y, si resbalan en un charco, os cuesta dinero.
+- **Antes de cerrar** conviene bajar persianas, elegir qué zona se queda con luz en el cuadro y dejar linternas y walkies en el cargador. La suciedad que quede atrae más problemas.
+- **Noche:** entran ladrones y vándalos. Espantadlos con la linterna, dejad charcos para que resbalen y atrapadlos en el suelo. Con 3 robos, despedidos. Desde la garita se ven las cámaras.
+- **Paranormal:** a partir del martes. Cosas que se mueven cuando nadie mira, algo que patrulla, música que nadie ha puesto y apagones. Cada suceso deja unas babas: mientras no las freguéis sube el pánico, y si llega al tope, a la calle.
+- **El traidor:** con 3 o 4 jugadores, algunas noches uno cobra por sabotear a los demás. Se le puede denunciar por votación. Se desactiva en la sala.
+- **Fantasmas:** quien cae atraviesa paredes, hace parpadear luces, mueve muebles, mira las cámaras y, con la energía llena, revive (o revive a un compañero) una vez por noche. Lo paranormal sí ve a los fantasmas y puede atraparlos.
+- **Mejoras y gorros:** con el sueldo se compran ocho mejoras que duran la semana. Los gorros se ganan sobreviviendo turnos y se guardan entre partidas.
+- **Voz:** de proximidad siempre; megafonía de día y walkie con batería de noche.
 
-Todavía no hay: Steam, semana de 5 turnos con sueldo y mejoras, sucesos paranormales, traidor ni el mapa de la escuela.
+Todavía no hay: Steam (invitaciones y su voz), segunda planta en el centro comercial ni cristales altos con escalera.
 
 ## Arrancar
 
 1. Instala Godot 4.3 o posterior (versión estándar, no .NET).
 2. Abre Godot, pulsa **Importar** y elige `project.godot` de esta carpeta.
-3. Pulsa F5. En la sala, escribe tu nombre y pulsa **Crear partida** y luego **Empezar el turno**. Se puede jugar solo.
+3. Pulsa F5. En la sala, escribe tu nombre y pulsa **Crear partida**, elige el mapa y pulsa **Empezar la semana**. Se puede jugar solo.
 
 Marca "Partida rápida" para fases de 2 minutos en vez de 10.
 
@@ -44,13 +49,15 @@ Son las teclas de serie; se cambian en **Ajustes > Controles**.
 | WASD | Moverse |
 | Shift | Correr |
 | Espacio | Saltar |
-| E | Coger herramienta, o arrastrar y soltar el cubo |
+| E | Coger herramientas y bolsas, arrastrar y soltar el cubo, usar persianas, cuadro, cargador, cámaras y megafonía, atrapar a un ladrón caído |
 | Clic izquierdo (mantener y mover) | Frotar una mancha o un cristal, mojar el suelo o secar un charco |
 | Clic izquierdo (varias veces) | Desatascar un váter. Sobre el cubo: meter la fregona |
 | Clic izquierdo (de fantasma) | Parpadear la luz más cercana |
 | G | Soltar herramienta |
 | F | Linterna |
 | V (mantener) | Hablar por el walkie (de noche) |
+| T | Trampas: guardarte un objeto perdido o, si eres el traidor, sabotear lo que miras |
+| C | Denunciar a un traidor (de noche, 3 o 4 jugadores) |
 | R | Revivir (de fantasma, con la energía llena) |
 | Esc | Pausa y ajustes (la partida sigue en marcha) |
 
@@ -77,10 +84,11 @@ godot --headless --path . -s addons/gut/gut_cmdln.gd -gexit
 
 ## Herramientas de desarrollo
 
-- `tools/build_mall.tscn` regenera el mapa `scenes/maps/mall/mall.tscn` desde código: `godot --headless --path . res://tools/build_mall.tscn`. Si retocas el mapa a mano en el editor, no lo regeneres o perderás los retoques.
-- Argumentos tras `--` para pruebas sin manos: `--name=Ana --host --quick --autostart=2 --phase-seconds=40 --bot` y `--name=Beto --join=127.0.0.1 --bot`. El bot (`tools/dev_bot.gd`) limpia solo y escribe el estado en consola.
-- `tools/generate_audio.py` genera todos los efectos y la música de `assets/audio/` (necesita Python con numpy y ffmpeg). Para cambiar un sonido, cambia su receta ahí y vuelve a ejecutarlo.
-- `tools/photo.tscn` y `tools/ui_photo.tscn` guardan capturas del mapa y de los menús en `user://capturas/` sin tener que jugar.
+- `tools/build_mall.tscn` y `tools/build_school.tscn` regeneran los mapas de `scenes/maps/` desde código: `godot --headless --path . res://tools/build_school.tscn`. Lo común está en `tools/map_builder.gd`. Si retocas el mapa a mano en el editor, no lo regeneres o perderás los retoques.
+- Argumentos tras `--` para pruebas sin manos: `--name=Ana --host --quick --autostart=2 --phase-seconds=40 --bot` y `--name=Beto --join=127.0.0.1 --bot`. Con `--map=school`, `--day=3` (empezar el jueves) y `--port=7801` se elige mapa, día y puerto. El bot (`tools/dev_bot.gd`) limpia, friega babas, toca todo al azar, compra y pasa de turno, y escribe el estado en consola.
+- `tools/generate_audio.py` genera todos los efectos y la música de `assets/audio/` (necesita Python con numpy y, para la música, ffmpeg; con `--solo-nuevos` no hace falta). Para cambiar un sonido, cambia su receta ahí y vuelve a ejecutarlo.
+- `tools/perf.tscn` mide la carga y los fotogramas por segundo de cada mapa, de día y de noche.
+- `tools/photo.tscn` (con `-- --map=school` para la escuela) y `tools/ui_photo.tscn` guardan capturas del mapa y de los menús en `user://capturas/` sin tener que jugar.
 - Los muebles del mapa son nodos `Prop` (`scenes/props/prop.gd`) que construyen su modelo en código desde `scripts/props.gd`; las personas, herramientas y el botín salen de `scripts/models.gd`.
 
 ## Cómo trabajamos

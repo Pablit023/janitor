@@ -26,7 +26,27 @@ Cada feature o fix añade su entrada en el mismo PR que lo introduce.
 - Ajuste de calidad gráfica (baja, media, alta) en la pestaña de vídeo.
 - Mapa el doble de grande: plaza central de techo alto con fuente, lucernario, quiosco y puertas a la calle al norte y al sur, y ala este con librería, tienda de deportes, cafetería, farmacia y segundos aseos. Los ladrones entran ahora por cuatro puertas.
 
+- Semana de cinco turnos con dificultad creciente que se ajusta a cuántos juegan y a la duración de la fase. Se gana al acabar la noche del viernes.
+- Nómina al final de cada turno y tienda con ocho mejoras que duran la semana.
+- Mapa de la escuela: aulas, biblioteca, gimnasio, comedor, laboratorio, aseos, conserjería y pasillo en anillo alrededor de un patio. Se elige en la sala.
+- Tareas de llevar: bolsas de basura al contenedor y objetos perdidos a su caja (o al bolsillo, con sus consecuencias). Espejos que limpiar en los aseos.
+- El jefe por megafonía, con encargos urgentes, y visitantes que ensucian, resbalan y se quejan.
+- Preparar la noche: persianas, cuadro de luces por zonas y cargador de linternas y walkies. La linterna gasta batería y la suciedad sin limpiar atrae más problemas.
+- Vándalos que hacen pintadas; la suciedad de la noche pasa al día siguiente. A los ladrones caídos se les puede atrapar.
+- Lo paranormal: presencias que se mueven cuando nadie las mira o que patrullan, música sola y apagones, con medidor de pánico. Se resuelven fregando babas.
+- Traidor secreto con 3 o 4 jugadores, sabotajes, denuncia por votación y opción para desactivarlo.
+- Cámaras de seguridad desde la garita y megafonía para hablar a todo el edificio de día.
+- Los fantasmas mueven objetos, miran las cámaras, ven al traidor y pueden revivir a un compañero; lo paranormal puede atraparlos.
+- Siete gorros que se desbloquean sobreviviendo turnos y se guardan entre partidas.
+- `tools/perf.tscn` para medir carga y rendimiento.
+- ADR 0003 (sistemas de la partida y estado de la semana).
+
 ### Changed
+
+- La partida se reparte en un sistema por archivo (`scenes/game/systems/`) y reglas sin escenas (`scripts/rules/`).
+- La cuota ya no es fija: del 60 % al 80 % de un número de tareas que depende de los jugadores.
+- La sala enseña primero cómo entrar y, una vez dentro, el mapa, las opciones y los jugadores: antes no cabía en 720p.
+- Los muebles iguales comparten malla y el sol usa menos pasadas de sombra: el segundo turno de la semana carga diez veces más rápido.
 
 - Menú inicial rediseñado: la plaza en 3D de fondo con la cámara girando, título grande, panel a la izquierda y botones, campos y paneles con estilo propio en toda la interfaz.
 - Las lámparas lejanas dejan de proyectar sombra para que el mapa grande no cueste más de dibujar.
@@ -40,6 +60,9 @@ Cada feature o fix añade su entrada en el mismo PR que lo introduce.
 
 ### Fixed
 
+- Cabían cinco jugadores en una sala de cuatro.
+- Una herramienta o un cubo soltados contra un mueble podían quedar dentro y perderse para todo el turno.
+- Un cliente trucado podía limpiar una mancha al instante mandando muchos mensajes seguidos.
 - El cubo no se podía soltar una vez cogido: va a un lado, fuera de la mira, y había que apuntarle. Ahora la tecla de coger lo suelta sin mirarlo.
 - `jugar.bat` no reimportaba el proyecto tras una actualización y el juego no cargaba (Godot no conocía los scripts ni los sonidos nuevos). Ahora lo importa cuando cambia `version.txt`.
 - El aviso de "tarea terminada" no sonaba en el ordenador del anfitrión.

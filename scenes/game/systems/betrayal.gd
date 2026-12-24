@@ -19,6 +19,8 @@ var known_traitor: int = 0
 var voting_open: bool = false
 
 var _traitor: int = 0
+## Guardado aparte por si se desconecta.
+var _traitor_name: String = ""
 var _exposed: bool = false
 var _votes: Dictionary = {}
 var _ready_at: float = 0.0
@@ -46,6 +48,7 @@ func phase_started(phase: ShiftRules.Phase) -> void:
 ## Solo el anfitrión.
 func make_traitor(peer_id: int) -> void:
 	_traitor = peer_id
+	_traitor_name = Network.player_name(peer_id)
 	_exposed = false
 	_tell_role.rpc_id(peer_id)
 
@@ -55,7 +58,7 @@ func was_active() -> bool:
 
 
 func reveal_text() -> String:
-	var who: String = Network.player_name(_traitor)
+	var who: String = _traitor_name
 	return "El traidor era %s y le pillasteis" % who if _exposed else "El traidor era %s y nadie lo descubrió" % who
 
 
@@ -65,10 +68,25 @@ func settle() -> void:
 		game.economy.week.add_to_pocket(_traitor, ESCAPED_PAY)
 
 
-## Solo el anfitrión: los fantasmas ven al traidor.
+## Solo el anfitrión: los fantasmas ven al traidor. Con uno menos en pie puede bastar con los votos que ya había.
 func on_fallen(player: Player) -> void:
 	if was_active() and not _exposed and player.peer_id() != _traitor:
 		_show_traitor.rpc_id(player.peer_id(), _traitor)
+	_check_votes()
+
+
+## Solo el anfitrión: alguien se ha desconectado. Si era el traidor, se acabó el misterio y no cobra.
+func on_left(peer_id: int) -> void:
+	_votes.erase(peer_id)
+	if peer_id == _traitor and not _exposed:
+		_traitor = 0
+		_votes.clear()
+		game.economy.week.pockets.erase(peer_id)
+		if game.is_night():
+			_set_voting.rpc(false)
+			game.announce("%s era el traidor y se ha dado a la fuga." % _traitor_name)
+		return
+	_check_votes()
 
 
 ## Tecla de hacer trampas: quedarse un objeto perdido o, si es el traidor, sabotear lo que mira.
@@ -110,8 +128,19 @@ func request_accuse(suspect_id: int) -> void:
 	var needed: int = votes_needed(game.guards_alive())
 	game.announce("%s denuncia a %s (%d de %d)" % [Network.player_name(player.peer_id()), Network.player_name(suspect_id), votes, needed])
 	game.play_everywhere("accuse", -8.0)
-	if votes >= needed:
-		_judge(suspect)
+	_check_votes()
+
+
+## Juzga a quien ya tenga mayoría en contra.
+func _check_votes() -> void:
+	if not voting_open or not game.is_night():
+		return
+	var needed: int = votes_needed(game.guards_alive())
+	for suspect_id: int in _votes.values():
+		var suspect: Player = game.player_by_id(suspect_id)
+		if suspect != null and not suspect.is_queued_for_deletion() and _votes_against(suspect_id) >= needed:
+			_judge(suspect)
+			return
 
 
 ## Más de la mitad de los que siguen en pie, y nunca uno solo.

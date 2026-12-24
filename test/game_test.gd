@@ -125,11 +125,17 @@ func take_delivery(kind: ToolKind.Kind) -> ToolPickup:
 	return null
 
 
+## Deja pasar el tiempo justo para que el anfitrión acepte otro rato de trabajo.
+func rest_arms() -> void:
+	game.chores.server_tick(Chores.MAX_WORK_PER_REQUEST)
+
+
 ## Frota como un jugador: siempre sobre un trozo que sigue sucio, hasta dejarlo limpio.
 func scrub_clean(cleanable: Cleanable) -> int:
 	me.global_position = cleanable.global_position
 	var strokes: int = 0
 	while not cleanable.is_clean() and strokes < MAX_STROKES:
+		rest_arms()
 		game.chores.request_scrub(game.get_path_to(cleanable), cleanable.dirty_point(), 0.5)
 		strokes += 1
 	return strokes

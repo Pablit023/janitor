@@ -18,15 +18,20 @@ const NUDGE_SCARE_RADIUS: float = 3.5
 const NOISE_RADIUS: float = 16.0
 const REVIVE_RADIUS: float = 3.0
 const TRAPPED_SECONDS: float = 45.0
+## Lo que tarda una aparición en poder atrapar a quien acaba de caer.
+const ESCAPE_SECONDS: float = 8.0
 const LAMP_TO_FLOOR: float = 3.0
 
 ## Segundos de encierro que le quedan a cada fantasma y enfriamientos. Solo en el anfitrión.
 var _trapped: Dictionary = {}
 var _ready_at: Dictionary = {}
+## Por jugador: segundos que le quedan de margen tras caer.
+var _escape_left: Dictionary = {}
 
 
 func server_phase_started(phase: ShiftRules.Phase) -> void:
 	_trapped.clear()
+	_escape_left.clear()
 	for player: Player in game.players():
 		player.trapped = false
 		if phase != ShiftRules.Phase.SUMMARY:
@@ -40,6 +45,7 @@ func server_tick(delta: float) -> void:
 		if not player.is_ghost:
 			continue
 		var id: int = player.peer_id()
+		_escape_left[id] = maxf(_escape_left.get(id, 0.0) - delta, 0.0)
 		if player.trapped:
 			_trapped[id] = float(_trapped.get(id, 0.0)) - delta
 			player.trapped = _trapped[id] > 0.0
@@ -50,6 +56,7 @@ func server_tick(delta: float) -> void:
 ## Solo el anfitrión: alguien acaba de caer.
 func on_fallen(player: Player) -> void:
 	player.trapped = false
+	_escape_left[player.peer_id()] = ESCAPE_SECONDS
 	player.ghost_energy = SOLO_START_ENERGY if game.players().size() == 1 else 0.0
 
 
@@ -57,6 +64,8 @@ func on_fallen(player: Player) -> void:
 func trap_around(world_position: Vector3, radius: float) -> void:
 	for player: Player in game.players():
 		if not player.is_ghost or player.trapped or player.global_position.distance_to(world_position) > radius:
+			continue
+		if _escape_left.get(player.peer_id(), 0.0) > 0.0:
 			continue
 		player.trapped = true
 		player.ghost_energy = 0.0

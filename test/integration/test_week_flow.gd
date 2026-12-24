@@ -96,3 +96,31 @@ func test_el_resumen_ensena_nomina_y_tienda() -> void:
 	assert_true(panel._shop_box.visible)
 	assert_true(panel._next.visible)
 	assert_string_contains(panel._next.text, "martes")
+
+
+func test_los_votos_se_recuentan_si_cae_un_guarda() -> void:
+	await quiet_night()
+	var ana: Player = add_mate(2, "Ana", OUT_OF_SIGHT + Vector3(1, 0, 0))
+	add_mate(3, "Luis", OUT_OF_SIGHT + Vector3(2, 0, 0))
+	var eva: Player = add_mate(4, "Eva", OUT_OF_SIGHT + Vector3(3, 0, 0))
+	game.betrayal.make_traitor(1)
+	game.betrayal._traitor = 2
+	game.betrayal.voting_open = true
+	game.betrayal._votes = {1: 2, 3: 2}
+	game.betrayal._check_votes()
+	assert_false(ana.is_ghost, "De cuatro en pie hacen falta tres")
+	eva.is_ghost = true
+	game.betrayal._check_votes()
+	assert_true(ana.is_ghost, "De tres bastan dos")
+
+
+func test_si_el_traidor_se_desconecta_no_cobra() -> void:
+	await quiet_night()
+	add_mate(2, "Ana", OUT_OF_SIGHT + Vector3(1, 0, 0))
+	game.betrayal._traitor = 2
+	game.betrayal.voting_open = true
+	game.economy.week.add_to_pocket(2, 15)
+	game._on_peer_disconnected(2)
+	assert_false(game.betrayal.was_active())
+	assert_false(game.betrayal.voting_open)
+	assert_false(game.economy.week.pockets.has(2))

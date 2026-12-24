@@ -20,6 +20,7 @@ func test_coger_la_fregona_y_frotar_toda_la_mancha_suma_a_la_cuota() -> void:
 	assert_false(mop.available)
 
 	me.global_position = stain.global_position
+	rest_arms()
 	game.chores.request_scrub(game.get_path_to(stain), stain.dirty_point(), 0.5)
 	assert_false(stain.is_clean(), "Una pasada no basta")
 	assert_eq(game.cleaned, 0)
@@ -67,12 +68,14 @@ func test_solo_la_fregona_mojada_moja_el_suelo_y_limpiar_no_lo_moja() -> void:
 	var spot := Vector3(2.0, 0.0, 0.0)
 	me.global_position = spot
 	for i: int in 4:
+		rest_arms()
 		game.chores.request_wet_floor(spot, 0.5)
 	assert_false(game.is_wet_at(spot), "Sucia no moja")
 
 	dunk()
 	me.global_position = spot
 	for i: int in 4:
+		rest_arms()
 		game.chores.request_wet_floor(spot, 0.5)
 	assert_true(game.is_wet_at(spot))
 	assert_eq(me.tool_state, ToolKind.MopState.DRY, "Mojar el suelo gasta el agua de la fregona")
@@ -86,12 +89,14 @@ func test_la_fregona_seca_recoge_el_agua_del_suelo() -> void:
 	me.global_position = spot
 	assert_eq(me.tool_state, ToolKind.MopState.DRY)
 	for i: int in 4:
+		rest_arms()
 		game.chores.request_dry(game.get_path_to(puddle), 0.5)
 	assert_false(game.is_wet_at(spot))
 	assert_eq(me.tool_state, ToolKind.MopState.WET, "El agua se queda en la fregona")
 
 	puddle.activate(spot, 60.0)
 	for i: int in 4:
+		rest_arms()
 		game.chores.request_dry(game.get_path_to(puddle), 0.5)
 	assert_true(game.is_wet_at(spot), "Mojada no recoge más agua")
 
@@ -153,6 +158,7 @@ func test_no_se_puede_limpiar_sin_la_herramienta_ni_desde_lejos() -> void:
 
 	take_tool(ToolKind.Kind.MOP)
 	me.global_position = stain.global_position + Vector3(20, 0, 0)
+	rest_arms()
 	game.chores.request_scrub(game.get_path_to(stain), stain.dirty_point(), 0.5)
 	assert_eq(stain.progress(), 0.0, "Desde lejos no se frota")
 
@@ -168,6 +174,7 @@ func test_una_tarea_que_no_toca_hoy_no_se_puede_limpiar() -> void:
 	stain.set_active(false)
 	take_tool(ToolKind.Kind.MOP)
 	me.global_position = stain.global_position
+	rest_arms()
 	game.chores.request_scrub(game.get_path_to(stain), Vector3.ZERO, 0.5)
 	assert_eq(game.cleaned, 0)
 	assert_false(game.pending_tasks().has(stain))
@@ -262,3 +269,48 @@ func test_enchufar_el_cargador_de_dia_da_la_bateria_llena_de_noche() -> void:
 func test_sin_cargador_la_noche_empieza_con_poca_bateria() -> void:
 	await finish_day()
 	assert_lt(me.flashlight_battery, Game.UNPLUGGED_CHARGE + 0.01)
+
+
+func test_una_rafaga_de_mensajes_no_limpia_mas_deprisa() -> void:
+	var stain: Cleanable = dirt(Cleanable.Kind.STAIN)[0]
+	stain.set_active(true)
+	take_tool(ToolKind.Kind.MOP)
+	me.global_position = stain.global_position
+	game.set_process(false)
+	for i: int in MAX_STROKES:
+		game.chores.request_scrub(game.get_path_to(stain), stain.dirty_point(), 0.5)
+	assert_false(stain.is_clean(), "Sin que pase el tiempo no se puede seguir frotando")
+	rest_arms()
+	game.chores.request_scrub(game.get_path_to(stain), stain.dirty_point(), NAN)
+	assert_false(stain.is_clean())
+	scrub_clean(stain)
+	assert_true(stain.is_clean())
+
+
+func test_una_herramienta_soltada_contra_un_mueble_se_puede_volver_a_coger() -> void:
+	var machine: Prop = null
+	for prop: Prop in game.map.find_children("*", "Prop", true, false):
+		if prop.model == &"vending" or String(prop.model).contains("vending"):
+			machine = prop
+			break
+	assert_not_null(machine)
+	take_tool(ToolKind.Kind.PLUNGER)
+	var pickup: ToolPickup = me.held_pickup
+	var front: Vector3 = machine.global_basis * Vector3(0, 0, -(machine.solid.z * 0.5 + 0.35))
+	me.global_position = machine.global_position * Vector3(1, 0, 1) + front
+	me.look_at(machine.global_position * Vector3(1, 0, 1))
+	await wait_frames(2)
+	game.chores.drop_tool(me)
+	var inside: Vector3 = machine.to_local(pickup.global_position)
+	assert_true(absf(inside.x) > machine.solid.x * 0.5 or absf(inside.z) > machine.solid.z * 0.5, "Ha caído dentro de la máquina")
+	assert_true(pickup.available)
+
+
+func test_si_alguien_se_va_de_dia_la_cuota_baja() -> void:
+	var mate: Player = add_mate(2, "Ana", Vector3.ZERO)
+	game._set_quota(30)
+	game._on_peer_disconnected(2)
+	assert_true(mate.is_queued_for_deletion())
+	assert_lt(game.plan.quota, 30)
+	assert_eq(game._rules.quota, game.plan.quota)
+	Network.players.erase(2)

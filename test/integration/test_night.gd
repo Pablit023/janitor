@@ -198,6 +198,9 @@ func test_la_linterna_deslumbra_al_que_ronda() -> void:
 func test_una_aparicion_deja_sin_poderes_a_un_fantasma() -> void:
 	await quiet_night()
 	game.knock_out(me)
+	game.spirits.trap_around(me.global_position, 2.0)
+	assert_false(me.trapped, "Recién caído hay margen para escapar")
+	game.spirits.server_tick(Spirits.ESCAPE_SECONDS)
 	me.ghost_energy = Spirits.ENERGY_FULL
 	game.spirits.trap_around(me.global_position, 2.0)
 	assert_true(me.trapped)
@@ -212,3 +215,55 @@ func test_un_fantasma_revive_a_su_companero() -> void:
 	mate.is_ghost = true
 	me.ghost_energy = Spirits.ENERGY_FULL
 	assert_eq(game.spirits.closest_ghost_mate(me), mate)
+
+
+func test_si_te_toca_una_aparicion_no_quedas_atrapado_al_momento() -> void:
+	await quiet_night()
+	game.haunting.start_event(Haunting.Kind.PATROL)
+	var haunt: Haunt = game.haunting.haunts()[0]
+	me.global_position = haunt.global_position
+	haunt._rest = 0.0
+	assert_true(haunt._touch(me))
+	await wait_frames(10)
+	assert_true(me.is_ghost)
+	assert_false(me.trapped)
+	assert_gt(me.ghost_energy, 0.0)
+
+
+func test_asustar_a_quien_fuerza_una_persiana_solo_cuenta_una_vez() -> void:
+	await quiet_night()
+	var thief: Thief = add_thief(Vector3(2, 0, 0), game.map.valuables()[0], game.map.thief_entries()[0])
+	thief.set_physics_process(false)
+	thief.state = Thief.State.FORCING
+	thief.forcing = true
+	thief._timer = 5.0
+	assert_true(thief.add_scare(100.0))
+	assert_false(thief.add_scare(100.0))
+	assert_eq(game.crime.scare_around(thief.global_position, 3.0), 0)
+	assert_eq(thief.state, Thief.State.FORCING, "No empieza de cero con la persiana")
+	assert_eq(thief._timer, 5.0)
+
+
+func test_un_ladron_que_persigue_con_el_botin_no_lo_pierde_en_una_persiana() -> void:
+	await quiet_night()
+	var shutter: Shutter = game.map.get_node("Stations/ShutterWest")
+	shutter.set_closed(true, true)
+	var door: Vector3 = game.map.thief_entries()[0]
+	var thief: Thief = add_thief(door, game.map.valuables()[0], door)
+	thief.set_physics_process(false)
+	thief._finish_job()
+	thief._resume_state = thief.state
+	thief.state = Thief.State.CHASING
+	thief.global_position = shutter.use_point() * Vector3(1, 0, 1) if game.map.closed_shutter_near(door, Thief.FORCE_DISTANCE) == null else door
+	thief._check_shutter()
+	if thief.state == Thief.State.FORCING:
+		assert_eq(thief._resume_state, Thief.State.ESCAPING)
+	else:
+		fail_test("No ha encontrado la persiana")
+
+
+func test_de_noche_no_se_cogen_bolsas_ni_objetos_perdidos() -> void:
+	await quiet_night()
+	assert_null(me.held_pickup)
+	take_delivery(ToolKind.Kind.LOST)
+	assert_eq(me.held_tool, ToolKind.Kind.NONE)

@@ -140,14 +140,18 @@ func flee() -> void:
 	if is_fleeing():
 		return
 	_drop_loot()
-	forcing = false
+	_scare = 0.0
+	if state == State.FORCING:
+		# Sigue con la persiana, que le corta el paso, pero en cuanto la abra sale corriendo.
+		_resume_state = State.FLEEING
+		return
 	state = State.FLEEING
 	_repath = 0.0
 
 
-## Huyendo o tirado en el suelo: ya no hace falta asustarle.
+## Huyendo (aunque le pare una persiana) o tirado en el suelo: ya no hace falta asustarle.
 func is_fleeing() -> bool:
-	return state == State.FLEEING or state == State.FALLEN
+	return state == State.FLEEING or state == State.FALLEN or (state == State.FORCING and _resume_state == State.FLEEING)
 
 
 func can_be_caught() -> bool:
@@ -207,7 +211,9 @@ func _check_shutter() -> void:
 	var shutter: Shutter = game.map.closed_shutter_near(global_position, FORCE_DISTANCE)
 	if shutter == null:
 		return
-	_resume_state = State.FLEEING if state == State.FLEEING else (State.TO_TARGET if state in [State.CHASING, State.GRABBING] else state)
+	# Si estaba persiguiendo a alguien, ya tiene apuntado a qué volver (puede llevar el botín encima).
+	if state != State.CHASING:
+		_resume_state = State.TO_TARGET if state == State.GRABBING else state
 	_chase_player = null
 	velocity = Vector3.ZERO
 	state = State.FORCING

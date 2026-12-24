@@ -116,13 +116,14 @@ func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server() or game == null:
 		return
 	_dazzle = maxf(_dazzle - delta * 0.4, 0.0)
-	game.spirits.trap_around(global_position, TRAP_RADIUS)
 	if _rest > 0.0:
 		_rest -= delta
 		_stop(delta)
 		if _rest <= 0.0:
 			dazed = false
 		return
+	# Mientras descansa no atrapa: quien acaba de caer tiene tiempo de escapar.
+	game.spirits.trap_around(global_position, TRAP_RADIUS)
 	if mode == Mode.STALKER:
 		_stalk(delta)
 	else:

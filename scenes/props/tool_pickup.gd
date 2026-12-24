@@ -31,6 +31,9 @@ func _ready() -> void:
 func interaction_hint(player: Player) -> String:
 	if not available or player.is_ghost:
 		return ""
+	var game: Game = get_tree().current_scene as Game
+	if ToolKind.is_delivery(kind) and game != null and game.is_night():
+		return ""
 	if player.held_tool != ToolKind.Kind.NONE:
 		return "Ya llevas %s (%s para soltar)" % [ToolKind.with_article(player.held_tool, player.tool_state), Controls.binding_text("drop")]
 	return "%s: coger %s" % [Controls.binding_text("interact"), ToolKind.with_article(kind, mop_state)]

@@ -241,6 +241,7 @@ func _start_if_everyone_ready() -> void:
 		if not _ready_peers.has(id):
 			return
 	if phase == ShiftRules.Phase.WAITING:
+		_fit_quota(Network.players.size())
 		_spawn_players()
 		_rules.start_day()
 		_change_phase()
@@ -256,12 +257,32 @@ func _spawn_players() -> void:
 		_players.add_child(player, true)
 
 
+## Si alguien se ha ido, la cuota baja a la de los que quedan. Nunca sube.
+func _fit_quota(player_count: int) -> void:
+	var fitted: ShiftPlan = ShiftPlan.create(plan.day, player_count, phase_seconds(), map.tasks().size(), economy.week.carried_mess)
+	if fitted.quota < plan.quota:
+		_set_quota.rpc(fitted.quota)
+		announce("Sois menos: el jefe baja la cuota a %d tareas." % fitted.quota)
+
+
+@rpc("authority", "call_local", "reliable")
+func _set_quota(quota: int) -> void:
+	plan.quota = quota
+	if _rules != null:
+		_rules.quota = quota
+
+
 func _on_peer_disconnected(id: int) -> void:
 	var player: Player = player_by_id(id)
 	if player != null:
 		chores.release_everything(player)
 		player.queue_free()
+		betrayal.on_left(id)
 	_ready_peers.erase(id)
+	if phase == ShiftRules.Phase.DAY:
+		_fit_quota(players().size())
+	if is_running() and players().size() == 1:
+		_rules.guards_down_grace = SOLO_DOWN_GRACE
 	_start_if_everyone_ready.call_deferred()
 
 

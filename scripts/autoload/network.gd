@@ -37,7 +37,7 @@ func _ready() -> void:
 
 func host(port: int = DEFAULT_PORT) -> Error:
 	var peer := ENetMultiplayerPeer.new()
-	var err: Error = peer.create_server(port, MAX_PLAYERS)
+	var err: Error = peer.create_server(port, MAX_PLAYERS - 1)
 	if err != OK:
 		_set_status("No se pudo crear la partida en el puerto %d (¿ya está en uso?)." % port)
 		return err
@@ -151,6 +151,9 @@ func _register(player_name_text: String, hat: String) -> void:
 	if in_game:
 		# Aún no hay incorporaciones a mitad de turno.
 		_rejected.rpc_id(id, "La partida ya ha empezado. Espera a que vuelvan a la sala.")
+		return
+	if players.size() >= MAX_PLAYERS and not players.has(id):
+		_rejected.rpc_id(id, "La sala está llena: el máximo son %d jugadores." % MAX_PLAYERS)
 		return
 	players[id] = clean_name(player_name_text, id)
 	hats[id] = Hats.clean_id(hat)

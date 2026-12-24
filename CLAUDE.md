@@ -24,9 +24,9 @@ Juego 3D cooperativo y caótico ("friendslop") para 1 a 4 amigos: conserjes de d
 
 ```
 project.godot
-scenes/        # escenas organizadas por feature: scenes/janitor/, scenes/lobby/
-scripts/       # solo scripts sin escena (autoloads, utilidades)
-tools/         # utilidades de desarrollo: generador del mapa y bot de pruebas
+scenes/        # escenas organizadas por feature: scenes/game/ (systems/: un archivo por mecánica), scenes/lobby/
+scripts/       # solo scripts sin escena (autoloads, utilidades; rules/: reglas sin escenas ni red)
+tools/         # utilidades de desarrollo: generadores de los mapas, bot, capturas y rendimiento
 assets/        # modelos, texturas, audio (importados)
 addons/        # GUT u otros addons de terceros, sin modificar
 test/          # tests GUT: test/unit/, test/integration/

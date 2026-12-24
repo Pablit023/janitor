@@ -1,6 +1,6 @@
 # Janitor: documento de diseño
 
-> Estado: borrador v0.2 (14-11-2026). Solo diseño, todavía sin código.
+> Estado: v0.3 (24-12-2026). Implementado casi todo en la v0.6.0; lo que falta y lo que cambió está en la sección 13.
 
 ## 1. Idea en una frase
 
@@ -209,3 +209,18 @@ Para probar si la idea es divertida, lo mínimo sería:
 
 - ¿Nombre definitivo del juego? (más adelante)
 - ¿Revivir con la energía de fantasma hace el juego demasiado fácil? Se probará.
+
+## 13. Qué hay hecho y qué se decidió al programarlo (v0.6.0)
+
+Lo de esta sección se eligió durante el desarrollo, no son decisiones cerradas: se puede cambiar todo.
+
+**Falta:** Steam (invitaciones y voz), segunda planta del centro comercial con escaleras mecánicas y ascensor, cristales altos con escalera y puertas con llave (en su lugar hay persianas en las entradas).
+
+**Ajustes sobre el diseño:**
+
+- Las tareas dependen de los jugadores (8 + 7 por jugador + 2 por día) y la cuota va del 60 % al 80 %. Con una cuota fija del 70 % de 33 tareas, uno o dos jugadores no llegaban.
+- El lunes no hay nada paranormal, para aprender. El viernes hay cuatro sucesos.
+- Todos los sucesos paranormales se resuelven fregando sus babas. Mientras no se hace, sube un medidor de pánico común; lleno, os despiden.
+- El traidor aparece el 65 % de las noches con 3 o 4 jugadores. Cobra 15 € por sabotaje y 60 € si nadie le descubre; pillarle da 80 € al grupo y acusar a un inocente cuesta 40 €.
+- Solo se despide al grupo por "todos caídos" si siguen así 20 segundos, para dar tiempo a revivir.
+- Jugando solo, el fantasma empieza con parte de la energía cargada.

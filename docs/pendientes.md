@@ -1,43 +1,39 @@
 # Pendientes
 
-Estado a 15-11-2026. La lista que Pablo pidió el 14-11 (contador, aspecto, limpieza de verdad,
-cubo y fregona, ajustes, sonido y música) está implementada. El detalle de cada cambio está en
-`CHANGELOG.md` y cómo se usa en `README.md`.
+Estado a 24-12-2026, versión 0.6.0. El detalle de cada cambio está en `CHANGELOG.md`, cómo se juega
+en `README.md` y las decisiones tomadas por el camino en la sección 13 de `docs/diseño.md`.
 
 ## Comprobado
 
-- 71 tests automáticos pasan (limpieza por celdas, cubo, charcos, ajustes, teclas, ladrones que
-  rodean los muebles y llegan al botín más escondido).
-- Partida con 2 instancias en red: día completo (19 de 19 tareas) y noche con ladrones, sin errores.
-- Capturas revisadas del mapa, los personajes, la sala, las cuatro pestañas de ajustes, el menú
-  de pausa y el HUD (`docs/capturas/`).
+- Todos los tests automáticos (reglas, un turno entero, la noche, la semana y los dos mapas: que se
+  llega a cada tarea, que los ladrones entran, roban y salen).
+- Partidas en red con tres bots en un mismo PC, en los dos mapas y tres turnos seguidos, con fases de
+  12 segundos: tareas, sucesos, traidor, votación, compras y paso de turno.
+- Capturas de los dos mapas, la sala, la pantalla de juego, las cámaras y el resumen.
+- Rendimiento en el PC de Pablo (RTX 3050 portátil, 1280x720, calidad alta): entre 104 y 267 fps.
 
 ## Sin comprobar (hace falta una persona)
 
-- **El audio.** Los 36 efectos y los 3 temas se generan con `tools/generate_audio.py` y solo se
-  ha comprobado su duración y volumen. Nadie los ha escuchado: puede que alguno suene mal o
-  demasiado fuerte. Cada sonido tiene su receta en ese archivo para retocarlo.
-- **Jugar con teclado y ratón.** Las pruebas las hizo un bot. Falta ver si frotar una mancha se
-  siente bien (tamaño de la fregona, tiempo por celda: constantes en `scenes/props/cleanable.gd`).
-- **La voz** con micrófono real, y **reasignar teclas** con un teclado de verdad.
-- **El aspecto en Windows.** Aquí solo se pudo ver en el modo de compatibilidad; en tu ordenador
-  Godot usa otro renderizador (con oclusión ambiental) y la luz puede verse algo distinta.
-- **Cambiar resolución y pantalla completa** (no se puede probar sin monitor).
+- **Si es divertido y si está bien de dificultad.** Los números de cuota, sueldos, precios y sucesos
+  están pensados, no jugados. Se cambian en `scripts/rules/`.
+- **El audio.** Ningún sonido se ha escuchado, ni los de antes ni los 13 nuevos.
+- **La voz** con micrófonos reales: proximidad, walkie, megafonía y fantasma.
+- **Jugar con teclado y ratón**, y con amigos en otros ordenadores.
+- **PC más flojos.** Si va a tirones, Ajustes > Vídeo > Calidad gráfica.
 
-## Ideas de mejora que han salido por el camino
+## Sabido y sin arreglar
 
-- Con el mapa grande (v0.5.0) hay 33 tareas de limpieza en vez de 19 y la cuota sigue en el 70 %.
-  Falta probar con gente si da tiempo en 10 minutos; si no, bajar `QUOTA_FRACTION` en
-  `scripts/shift_rules.gd` o ensuciar solo una parte del mapa según cuántos jueguen.
+- Al pasar de turno, la consola de los clientes escribe avisos `on_despawn_receive`: el anfitrión
+  avisa de que quita los personajes de un mapa que el cliente ya ha descargado. No afecta a la partida.
+- Si el anfitrión se va, la semana se pierde: no se guarda en disco.
 
-- Las tiendas siguen algo vacías por el centro; admiten más muebles y carteles.
-- Las 15 lámparas del techo ya dan sombra; falta medir el rendimiento en un PC real. Si va a
-  tirones, Ajustes > Vídeo > Calidad gráfica.
-- La música es sencilla (generada por código); se puede sustituir por temas compuestos dejando
-  los archivos en `assets/audio/music/` con el mismo nombre.
+## Por decidir
+
+- Quien cae ve quién es el traidor y, si revive, puede contarlo y votar. El diseño quería que los
+  fantasmas solo avisaran con pistas. Habrá que ver jugando si estropea la gracia.
 
 ## Sin empezar (del diseño)
 
-- Steam (invitaciones y voz), semana de 5 turnos con sueldo y mejoras, amenaza paranormal,
-  traidor, mapa de la escuela, nombre definitivo.
-- Nada está subido a GitHub: no hay commits ni push en esta carpeta.
+- Steam: invitaciones y voz. Hace falta descargar GodotSteam y decidir el App ID.
+- Segunda planta del centro comercial, escalera para cristales altos y puertas con llave.
+- Nombre definitivo del juego.
