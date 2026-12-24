@@ -1,0 +1,25 @@
+# Caché de Godot 4 (se regenera al importar)
+.godot/
+
+# Exportaciones y builds
+/build/
+/export/
+*.pck
+*.exe
+*.x86_64
+/android/
+
+# Secretos y entorno local
+.env
+export_credentials.cfg
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+*.tmp
+
+# Nota: los archivos .import junto a los assets SÍ se versionan en Godot 4.
+
+# Godot para Windows descargado junto al proyecto (no se sube)
+/godot/

@@ -1,0 +1,115 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.36
+height = 1.8
+
+[sub_resource type="AudioStreamGenerator" id="AudioStreamGenerator_voice"]
+mix_rate = 12000.0
+buffer_length = 0.4
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_client"]
+properties/0/path = NodePath(".:position")
+properties/0/spawn = true
+properties/0/replication_mode = 1
+properties/1/path = NodePath(".:rotation")
+properties/1/spawn = true
+properties/1/replication_mode = 1
+properties/2/path = NodePath("Head:rotation")
+properties/2/spawn = true
+properties/2/replication_mode = 1
+properties/3/path = NodePath(".:flashlight_on")
+properties/3/spawn = true
+properties/3/replication_mode = 2
+properties/4/path = NodePath(".:walkie_talking")
+properties/4/spawn = true
+properties/4/replication_mode = 2
+properties/5/path = NodePath(".:slipping")
+properties/5/spawn = true
+properties/5/replication_mode = 2
+properties/6/path = NodePath(".:work")
+properties/6/spawn = true
+properties/6/replication_mode = 2
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_server"]
+properties/0/path = NodePath(".:held_tool")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+properties/1/path = NodePath(".:is_ghost")
+properties/1/spawn = true
+properties/1/replication_mode = 2
+properties/2/path = NodePath(".:ghost_energy")
+properties/2/spawn = true
+properties/2/replication_mode = 2
+properties/3/path = NodePath(".:revive_used")
+properties/3/spawn = true
+properties/3/replication_mode = 2
+properties/4/path = NodePath(".:tool_state")
+properties/4/spawn = true
+properties/4/replication_mode = 2
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 25
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="Head" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Head"]
+fov = 80.0
+near = 0.05
+
+[node name="Interact" type="RayCast3D" parent="Head"]
+target_position = Vector3(0, 0, -3)
+collision_mask = 21
+collide_with_areas = true
+
+[node name="Hand" type="Node3D" parent="Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35, -0.75, -0.55)
+
+[node name="Flashlight" type="SpotLight3D" parent="Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, -0.1, -0.2)
+visible = false
+light_energy = 5.0
+shadow_enabled = true
+spot_range = 18.0
+spot_angle = 24.0
+
+[node name="Nameplate" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0)
+billboard = 1
+no_depth_test = true
+font_size = 48
+outline_size = 10
+
+[node name="VoiceSpeaker" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+stream = SubResource("AudioStreamGenerator_voice")
+unit_size = 4.0
+max_distance = 28.0
+attenuation_filter_db = -12.0
+
+[node name="WalkieSpeaker" type="AudioStreamPlayer" parent="."]
+stream = SubResource("AudioStreamGenerator_voice")
+bus = &"Walkie"
+
+[node name="GhostSpeaker" type="AudioStreamPlayer" parent="."]
+stream = SubResource("AudioStreamGenerator_voice")
+
+[node name="GhostLeakSpeaker" type="AudioStreamPlayer" parent="."]
+stream = SubResource("AudioStreamGenerator_voice")
+bus = &"Ghost"
+
+[node name="ClientSync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.033
+replication_config = SubResource("SceneReplicationConfig_client")
+
+[node name="ServerSync" type="MultiplayerSynchronizer" parent="."]
+replication_config = SubResource("SceneReplicationConfig_server")

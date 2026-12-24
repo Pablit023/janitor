@@ -1,0 +1,339 @@
+extends Control
+## Sala: elegir nombre, crear o unirse a una partida y empezar el turno.
+##
+## Para probar rápido desde la terminal se aceptan argumentos tras `--`:
+## `--name=Pablo --host --quick --autostart=2` o `--name=Amigo --join=127.0.0.1`.
+
+const HELP_ACTIONS: Array = [
+	["move_forward", "andar"], ["sprint", "correr"], ["jump", "saltar"], ["interact", "coger"], ["use", "usar"],
+	["drop", "soltar"], ["flashlight", "linterna"], ["walkie", "walkie"], ["revive", "revivir"],
+]
+
+const PANEL_WIDTH: int = 430
+const SIDE_MARGIN: int = 56
+const VERSION_FILE: String = "res://version.txt"
+
+var _name_edit: LineEdit
+var _address_edit: LineEdit
+var _host_button: Button
+var _join_button: Button
+var _quick_check: CheckBox
+var _traitor_check: CheckBox
+var _player_list: ItemList
+var _start_button: Button
+var _leave_button: Button
+var _status_label: Label
+var _help_label: Label
+var _settings: SettingsMenu
+var _main_panel: PanelContainer
+var _autostart_players: int = 0
+
+
+func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_build_ui()
+	Music.play("lobby")
+	Controls.bindings_changed.connect(_refresh_help)
+	_refresh_help()
+	Network.player_list_changed.connect(_refresh)
+	Network.status_changed.connect(_on_status_changed)
+	multiplayer.connected_to_server.connect(_refresh)
+	if not Network.last_status.is_empty():
+		_status_label.text = Network.last_status
+	_refresh()
+	_apply_command_line.call_deferred()
+
+
+func _build_ui() -> void:
+	_build_background()
+
+	# El panel va a la izquierda, para dejar ver la plaza.
+	var column := MarginContainer.new()
+	column.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	column.add_theme_constant_override("margin_left", SIDE_MARGIN)
+	column.add_theme_constant_override("margin_top", 24)
+	column.add_theme_constant_override("margin_bottom", 24)
+	add_child(column)
+	var stack := VBoxContainer.new()
+	stack.alignment = BoxContainer.ALIGNMENT_CENTER
+	stack.add_theme_constant_override("separation", 14)
+	column.add_child(stack)
+	_build_title(stack)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0)
+	stack.add_child(panel)
+	_main_panel = panel
+
+	var settings_holder := CenterContainer.new()
+	settings_holder.set_anchors_preset(Control.PRESET_FULL_RECT)
+	settings_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(settings_holder)
+	_settings = SettingsMenu.new()
+	_settings.visible = false
+	_settings.closed.connect(_show_settings.bind(false))
+	settings_holder.add_child(_settings)
+
+	var margin := MarginContainer.new()
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 22)
+	panel.add_child(margin)
+
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 9)
+	margin.add_child(box)
+
+	_section(box, "TU NOMBRE")
+	_name_edit = LineEdit.new()
+	_name_edit.placeholder_text = "Tu nombre"
+	_name_edit.max_length = Network.MAX_NAME_LENGTH
+	_name_edit.text = Network.local_name
+	box.add_child(_name_edit)
+
+	_host_button = _make_button("Crear partida", box, _on_host_pressed, true)
+
+	_section(box, "O ÚNETE A LA DE UN AMIGO")
+	var join_row := HBoxContainer.new()
+	join_row.add_theme_constant_override("separation", 8)
+	box.add_child(join_row)
+	_address_edit = LineEdit.new()
+	_address_edit.placeholder_text = "IP del anfitrión"
+	_address_edit.text = "127.0.0.1"
+	_address_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_address_edit.size_flags_stretch_ratio = 1.6
+	join_row.add_child(_address_edit)
+	_join_button = _make_button("Unirse", join_row, _on_join_pressed)
+
+	_quick_check = CheckBox.new()
+	_quick_check.text = "Partida rápida (2 minutos por fase, para probar)"
+	_quick_check.toggled.connect(func(_on: bool) -> void: _update_settings())
+	box.add_child(_quick_check)
+
+	_traitor_check = CheckBox.new()
+	_traitor_check.text = "Traidor (todavía no implementado)"
+	_traitor_check.disabled = true
+	box.add_child(_traitor_check)
+
+	_section(box, "JUGADORES EN LA SALA")
+	_player_list = ItemList.new()
+	_player_list.custom_minimum_size = Vector2(0, 104)
+	box.add_child(_player_list)
+
+	_start_button = _make_button("Empezar el turno", box, _on_start_pressed, true)
+	_leave_button = _make_button("Salir de la sala", box, _on_leave_pressed)
+
+	_status_label = Label.new()
+	_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status_label.modulate = UiTheme.ACCENT
+	box.add_child(_status_label)
+
+	var extras := HBoxContainer.new()
+	extras.add_theme_constant_override("separation", 8)
+	box.add_child(extras)
+	_make_button("Ajustes", extras, _show_settings.bind(true))
+	_make_button("Salir del juego", extras, func() -> void: get_tree().quit())
+
+	_build_footer()
+
+
+## De fondo, la plaza en 3D. Sin pantalla (tests y bots) basta un color liso.
+func _build_background() -> void:
+	if DisplayServer.get_name() == "headless":
+		var plain := ColorRect.new()
+		plain.color = Color(0.11, 0.13, 0.17)
+		plain.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(plain)
+		return
+	add_child(MenuBackdrop.new())
+	# Oscurece el lado del panel para que el texto se lea sobre cualquier fondo.
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(0.02, 0.03, 0.05, 0.82))
+	gradient.set_color(1, Color(0.02, 0.03, 0.05, 0.0))
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.fill_to = Vector2(0.62, 0.0)
+	var shade := TextureRect.new()
+	shade.texture = texture
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(shade)
+
+
+func _build_title(parent: Control) -> void:
+	var title_box := VBoxContainer.new()
+	title_box.add_theme_constant_override("separation", -4)
+	parent.add_child(title_box)
+	var title := Label.new()
+	title.text = "JANITOR"
+	title.add_theme_font_override("font", UiTheme.bold_font())
+	title.add_theme_font_size_override("font_size", 76)
+	title.add_theme_color_override("font_color", UiTheme.ACCENT)
+	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	title.add_theme_constant_override("shadow_offset_x", 0)
+	title.add_theme_constant_override("shadow_offset_y", 4)
+	title.add_theme_constant_override("shadow_outline_size", 10)
+	title_box.add_child(title)
+	var subtitle := Label.new()
+	subtitle.text = "Conserjes de día, guardas de noche"
+	subtitle.add_theme_font_size_override("font_size", 19)
+	subtitle.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.7))
+	subtitle.add_theme_constant_override("shadow_outline_size", 6)
+	title_box.add_child(subtitle)
+
+
+## Franja inferior con los controles y la versión.
+func _build_footer() -> void:
+	var footer := MarginContainer.new()
+	footer.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	footer.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	footer.add_theme_constant_override("margin_left", SIDE_MARGIN + PANEL_WIDTH + 32)
+	footer.add_theme_constant_override("margin_right", 24)
+	footer.add_theme_constant_override("margin_bottom", 16)
+	footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(footer)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	footer.add_child(row)
+	_help_label = Label.new()
+	_help_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_help_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_help_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_help_label.add_theme_font_size_override("font_size", 13)
+	_help_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+	_help_label.add_theme_constant_override("shadow_outline_size", 5)
+	_help_label.modulate = Color(1, 1, 1, 0.85)
+	row.add_child(_help_label)
+	var version := Label.new()
+	version.text = "v" + _version()
+	version.size_flags_vertical = Control.SIZE_SHRINK_END
+	version.add_theme_font_size_override("font_size", 13)
+	version.modulate = Color(1, 1, 1, 0.6)
+	row.add_child(version)
+
+
+func _section(parent: Control, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.add_theme_font_size_override("font_size", 12)
+	label.modulate = Color(1, 1, 1, 0.55)
+	parent.add_child(label)
+
+
+func _version() -> String:
+	var file: FileAccess = FileAccess.open(VERSION_FILE, FileAccess.READ)
+	return file.get_as_text().strip_edges() if file != null else "?"
+
+
+func _make_button(text: String, parent: Control, callback: Callable, primary: bool = false) -> Button:
+	var button := Button.new()
+	button.text = text
+	if primary:
+		button.theme_type_variation = UiTheme.PRIMARY_BUTTON
+		button.custom_minimum_size.y = 44
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.pressed.connect(func() -> void: Sfx.play("ui_click", -8.0))
+	button.pressed.connect(callback)
+	parent.add_child(button)
+	return button
+
+
+func _show_settings(show_them: bool) -> void:
+	_settings.visible = show_them
+	_main_panel.visible = not show_them
+
+
+func _refresh_help() -> void:
+	var parts: Array[String] = []
+	for pair: Array in HELP_ACTIONS:
+		parts.append("%s %s" % [Controls.binding_text(pair[0]), pair[1]])
+	_help_label.text = " · ".join(parts) + " · Esc pausa y ajustes"
+
+
+func _refresh() -> void:
+	var online: bool = Network.is_online()
+	var is_host: bool = online and multiplayer.is_server()
+	_host_button.disabled = online
+	_join_button.disabled = online
+	_name_edit.editable = not online
+	_address_edit.editable = not online
+	_quick_check.disabled = online and not is_host
+	_leave_button.visible = online
+	_start_button.visible = is_host
+	_start_button.disabled = Network.players.is_empty()
+
+	_player_list.clear()
+	var ids: Array = Network.players.keys()
+	ids.sort()
+	for id: int in ids:
+		var label: String = Network.players[id]
+		if id == 1:
+			label += "  (anfitrión)"
+		if online and id == multiplayer.get_unique_id():
+			label += "  (tú)"
+		_player_list.add_item(label)
+
+	if is_host and _autostart_players > 0 and Network.players.size() >= _autostart_players:
+		_autostart_players = 0
+		_on_start_pressed.call_deferred()
+
+
+func _update_settings() -> void:
+	var seconds: float = Network.QUICK_PHASE_SECONDS if _quick_check.button_pressed else Network.NORMAL_PHASE_SECONDS
+	Network.settings["phase_seconds"] = seconds
+
+
+func _on_host_pressed() -> void:
+	Network.local_name = _name_edit.text
+	_update_settings()
+	Network.host()
+	_refresh()
+
+
+func _on_join_pressed() -> void:
+	Network.local_name = _name_edit.text
+	Network.join(_address_edit.text)
+	_refresh()
+
+
+func _on_start_pressed() -> void:
+	_update_settings()
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--phase-seconds="):
+			Network.settings["phase_seconds"] = maxf(arg.trim_prefix("--phase-seconds=").to_float(), 5.0)
+	Network.start_game()
+
+
+func _on_leave_pressed() -> void:
+	Network.leave()
+	_status_label.text = "Has salido de la sala."
+	_refresh()
+
+
+func _on_status_changed(text: String) -> void:
+	_status_label.text = text
+	_refresh()
+
+
+func _apply_command_line() -> void:
+	if Network.is_online():
+		return
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--name="):
+			_name_edit.text = arg.trim_prefix("--name=")
+		elif arg == "--quick":
+			_quick_check.button_pressed = true
+		elif arg.begins_with("--autostart="):
+			_autostart_players = arg.trim_prefix("--autostart=").to_int()
+		elif arg == "--bot" and not get_tree().root.has_node("DevBot"):
+			var bot: Node = load("res://tools/dev_bot.gd").new()
+			bot.name = "DevBot"
+			get_tree().root.add_child(bot)
+	for arg: String in OS.get_cmdline_user_args():
+		if arg == "--host":
+			_on_host_pressed()
+		elif arg.begins_with("--join="):
+			_address_edit.text = arg.trim_prefix("--join=")
+			_on_join_pressed()

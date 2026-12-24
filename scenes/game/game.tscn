@@ -1,0 +1,95 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scenes/game/game.gd" id="1_game"]
+[ext_resource type="PackedScene" path="res://scenes/maps/mall/mall.tscn" id="2_mall"]
+[ext_resource type="Script" path="res://scenes/hud/hud.gd" id="3_hud"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_game"]
+sky_top_color = Color(0.36, 0.55, 0.82, 1)
+sky_horizon_color = Color(0.72, 0.8, 0.88, 1)
+ground_bottom_color = Color(0.3, 0.33, 0.3, 1)
+ground_horizon_color = Color(0.72, 0.8, 0.88, 1)
+
+[sub_resource type="Sky" id="Sky_game"]
+sky_material = SubResource("SkyMaterial_game")
+
+[sub_resource type="Environment" id="Environment_game"]
+background_mode = 2
+sky = SubResource("Sky_game")
+ambient_light_source = 2
+ambient_light_color = Color(1, 0.97, 0.9, 1)
+ambient_light_energy = 0.3
+reflected_light_source = 1
+tonemap_mode = 2
+tonemap_exposure = 0.95
+tonemap_white = 4.0
+ssr_enabled = true
+ssr_max_steps = 48
+ssr_fade_in = 0.3
+ssr_fade_out = 1.5
+ssao_enabled = true
+ssao_radius = 1.2
+ssao_intensity = 2.5
+ssao_power = 1.6
+ssil_enabled = true
+ssil_intensity = 0.6
+glow_enabled = true
+glow_intensity = 0.5
+glow_bloom = 0.04
+glow_hdr_threshold = 1.1
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 1.08
+
+[sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_state"]
+properties/0/path = NodePath(".:phase")
+properties/0/spawn = true
+properties/0/replication_mode = 2
+properties/1/path = NodePath(".:time_left")
+properties/1/spawn = true
+properties/1/replication_mode = 1
+properties/2/path = NodePath(".:cleaned")
+properties/2/spawn = true
+properties/2/replication_mode = 2
+properties/3/path = NodePath(".:total_cleanables")
+properties/3/spawn = true
+properties/3/replication_mode = 2
+properties/4/path = NodePath(".:stolen")
+properties/4/spawn = true
+properties/4/replication_mode = 2
+properties/5/path = NodePath(".:thieves_inside")
+properties/5/spawn = true
+properties/5/replication_mode = 2
+
+[node name="Game" type="Node3D"]
+script = ExtResource("1_game")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_game")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819, 0.439, -0.369, 0, 0.643, 0.766, 0.574, -0.627, 0.527, 0, 20, 0)
+light_color = Color(1, 0.96, 0.88, 1)
+shadow_enabled = true
+directional_shadow_max_distance = 70.0
+
+[node name="Map" parent="." instance=ExtResource("2_mall")]
+
+[node name="Players" type="Node3D" parent="."]
+
+[node name="Thieves" type="Node3D" parent="."]
+
+[node name="PlayerSpawner" type="MultiplayerSpawner" parent="."]
+_spawnable_scenes = PackedStringArray("res://scenes/player/player.tscn")
+spawn_path = NodePath("../Players")
+
+[node name="ThiefSpawner" type="MultiplayerSpawner" parent="."]
+_spawnable_scenes = PackedStringArray("res://scenes/thief/thief.tscn")
+spawn_path = NodePath("../Thieves")
+
+[node name="StateSync" type="MultiplayerSynchronizer" parent="."]
+replication_interval = 0.2
+replication_config = SubResource("SceneReplicationConfig_state")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("3_hud")

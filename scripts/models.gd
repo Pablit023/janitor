@@ -1,0 +1,158 @@
+class_name Models
+## Modelos low-poly del juego construidos en código: personas, herramientas, cubo y botín.
+
+const SKIN: Color = Color(0.87, 0.68, 0.55)
+const WOOD: Color = Color(0.58, 0.42, 0.27)
+const MOP_COLORS: Dictionary = {
+	ToolKind.MopState.DRY: Color(0.9, 0.88, 0.8),
+	ToolKind.MopState.WET: Color(0.55, 0.7, 0.85),
+	ToolKind.MopState.DIRTY: Color(0.42, 0.33, 0.2),
+}
+const WALK_SWING: float = 0.7
+
+
+## Herramienta con el mango hacia arriba y la cabeza en el origen.
+static func tool(kind: ToolKind.Kind, mop_state: int = ToolKind.MopState.DRY) -> Node3D:
+	var root := Node3D.new()
+	match kind:
+		ToolKind.Kind.MOP:
+			LowPoly.cyl(root, 0.022, 1.25, Vector3(0, 0.72, 0), LowPoly.mat(WOOD))
+			LowPoly.cyl(root, 0.05, 0.08, Vector3(0, 0.12, 0), LowPoly.mat(Color(0.25, 0.4, 0.7)))
+			var strands: Material = LowPoly.mat(MOP_COLORS.get(mop_state, MOP_COLORS[ToolKind.MopState.DRY]), 1.0)
+			for i: int in 7:
+				var angle: float = TAU * i / 7.0
+				var offset := Vector3(cos(angle), 0, sin(angle)) * 0.07
+				LowPoly.cyl(root, 0.035, 0.2, Vector3(offset.x, 0.03, offset.z), strands, Vector3(offset.z * 3.0, 0, -offset.x * 3.0), 0.02, 6)
+			LowPoly.ball(root, 0.07, Vector3(0, 0.05, 0), strands, Vector3(1, 0.8, 1))
+		ToolKind.Kind.SQUEEGEE:
+			LowPoly.cyl(root, 0.02, 0.9, Vector3(0, 0.45, 0), LowPoly.mat(Color(0.75, 0.75, 0.78), 0.4, 0.6))
+			LowPoly.cyl(root, 0.03, 0.22, Vector3(0, 0.12, 0), LowPoly.mat(Color(0.85, 0.7, 0.15)))
+			LowPoly.box(root, Vector3(0.42, 0.04, 0.035), Vector3(0, 0.92, 0), LowPoly.mat(Color(0.7, 0.7, 0.72), 0.4, 0.6))
+			LowPoly.box(root, Vector3(0.44, 0.05, 0.012), Vector3(0, 0.96, 0), LowPoly.mat(Color(0.1, 0.1, 0.1)))
+		ToolKind.Kind.PLUNGER:
+			LowPoly.cyl(root, 0.018, 0.75, Vector3(0, 0.5, 0), LowPoly.mat(WOOD))
+			var rubber: Material = LowPoly.mat(Color(0.7, 0.2, 0.15), 0.6)
+			LowPoly.cyl(root, 0.12, 0.1, Vector3(0, 0.05, 0), rubber, Vector3.ZERO, 0.06)
+			LowPoly.cyl(root, 0.06, 0.07, Vector3(0, 0.13, 0), rubber, Vector3.ZERO, 0.025)
+	return root
+
+
+## Persona de 1,8 m mirando hacia -Z, con piernas y brazos que se pueden animar con `walk`.
+## `headwear` puede ser "cap" (gorra con visera), "beanie" (gorro) o "none" (maniquí liso).
+static func person(shirt: Color, pants: Color, hat: Color, skin: Color = SKIN, headwear: String = "cap") -> Node3D:
+	var root := Node3D.new()
+	root.name = "Model"
+	var shirt_mat: Material = LowPoly.mat(shirt, 0.95)
+	var pants_mat: Material = LowPoly.mat(pants, 0.95)
+	var skin_mat: Material = LowPoly.mat(skin, 0.7)
+	var shoe_mat: Material = LowPoly.mat(Color(0.13, 0.12, 0.13), 0.5)
+	for side: int in [-1, 1]:
+		var leg: Node3D = LowPoly.group(root, "LegL" if side < 0 else "LegR", Vector3(side * 0.1, 0.9, 0))
+		LowPoly.capsule(leg, 0.088, 0.46, Vector3(0, -0.2, 0), pants_mat)
+		LowPoly.capsule(leg, 0.075, 0.48, Vector3(0, -0.58, 0), pants_mat)
+		LowPoly.box(leg, Vector3(0.15, 0.1, 0.29), Vector3(0, -0.85, -0.05), shoe_mat, Vector3.ZERO, 0.045)
+		var arm: Node3D = LowPoly.group(root, "ArmL" if side < 0 else "ArmR", Vector3(side * 0.275, 1.4, 0))
+		LowPoly.capsule(arm, 0.068, 0.36, Vector3(side * 0.02, -0.13, 0), shirt_mat)
+		LowPoly.capsule(arm, 0.052, 0.32, Vector3(side * 0.03, -0.4, 0), skin_mat)
+		LowPoly.ball(arm, 0.058, Vector3(side * 0.03, -0.6, 0), skin_mat, Vector3(0.8, 1.15, 1.0))
+	# Tronco: pecho, cintura y cadera redondeados.
+	LowPoly.box(root, Vector3(0.46, 0.4, 0.26), Vector3(0, 1.26, 0), shirt_mat, Vector3.ZERO, 0.11)
+	LowPoly.box(root, Vector3(0.4, 0.34, 0.235), Vector3(0, 1.05, 0), shirt_mat, Vector3.ZERO, 0.1)
+	LowPoly.box(root, Vector3(0.38, 0.24, 0.24), Vector3(0, 0.9, 0), pants_mat, Vector3.ZERO, 0.1)
+	LowPoly.ball(root, 0.085, Vector3(-0.235, 1.4, 0), shirt_mat)
+	LowPoly.ball(root, 0.085, Vector3(0.235, 1.4, 0), shirt_mat)
+	if headwear != "none":
+		LowPoly.box(root, Vector3(0.41, 0.045, 0.25), Vector3(0, 0.99, 0), LowPoly.mat(Color(0.16, 0.13, 0.1), 0.6), Vector3.ZERO, 0.02)
+		LowPoly.box(root, Vector3(0.05, 0.05, 0.02), Vector3(0, 0.99, -0.125), LowPoly.mat(Color(0.7, 0.65, 0.45), 0.3, 0.8))
+	LowPoly.cyl(root, 0.055, 0.1, Vector3(0, 1.48, 0), skin_mat)
+	LowPoly.ball(root, 0.15, Vector3(0, 1.63, 0), skin_mat, Vector3(0.95, 1.12, 1.0))
+	if headwear == "none":
+		return root
+	# Cara: orejas, nariz y ojos con su blanco.
+	for side: int in [-1, 1]:
+		LowPoly.ball(root, 0.035, Vector3(side * 0.142, 1.63, 0.0), skin_mat, Vector3(0.5, 1.0, 0.8))
+		LowPoly.ball(root, 0.028, Vector3(side * 0.058, 1.655, -0.128), LowPoly.mat(Color(0.96, 0.96, 0.94), 0.3), Vector3(1.0, 1.0, 0.5))
+		LowPoly.ball(root, 0.014, Vector3(side * 0.058, 1.655, -0.143), LowPoly.mat(Color(0.1, 0.08, 0.07), 0.2))
+		LowPoly.box(root, Vector3(0.05, 0.012, 0.012), Vector3(side * 0.058, 1.695, -0.138), LowPoly.mat(Color(0.25, 0.18, 0.12)), Vector3(0, 0, -side * 0.12), 0.005)
+	LowPoly.ball(root, 0.024, Vector3(0, 1.615, -0.15), skin_mat, Vector3(0.9, 1.0, 1.2))
+	LowPoly.box(root, Vector3(0.06, 0.01, 0.01), Vector3(0, 1.56, -0.135), LowPoly.mat(skin.darkened(0.35)), Vector3.ZERO, 0.004)
+	var hat_mat: Material = LowPoly.mat(hat, 0.9)
+	if headwear == "beanie":
+		LowPoly.ball(root, 0.158, Vector3(0, 1.69, 0.01), hat_mat, Vector3(1.0, 0.85, 1.05))
+		LowPoly.cyl(root, 0.158, 0.05, Vector3(0, 1.69, 0.01), hat_mat, Vector3.ZERO, 0.155)
+	else:
+		# Pelo por detrás y gorra con visera.
+		LowPoly.ball(root, 0.152, Vector3(0, 1.64, 0.025), LowPoly.mat(Color(0.25, 0.18, 0.12), 1.0), Vector3(0.97, 1.05, 0.95))
+		LowPoly.ball(root, 0.16, Vector3(0, 1.71, 0.0), hat_mat, Vector3(1.0, 0.72, 1.05))
+		LowPoly.box(root, Vector3(0.22, 0.02, 0.17), Vector3(0, 1.715, -0.2), hat_mat, Vector3(0.12, 0, 0), 0.01)
+	return root
+
+
+## Ladrón clásico: jersey de rayas, gorro, antifaz y ojos que brillan en la oscuridad.
+static func thief() -> Node3D:
+	var root: Node3D = person(Color(0.12, 0.12, 0.14), Color(0.1, 0.1, 0.12), Color(0.1, 0.1, 0.12), Color(0.8, 0.65, 0.55), "beanie")
+	var stripe: Material = LowPoly.mat(Color(0.85, 0.85, 0.82), 0.95)
+	for i: int in 3:
+		var wide: bool = i == 2
+		LowPoly.box(root, Vector3(0.47 if wide else 0.41, 0.07, 0.27 if wide else 0.245), Vector3(0, 0.98 + i * 0.15, 0), stripe, Vector3.ZERO, 0.035)
+	LowPoly.box(root, Vector3(0.3, 0.07, 0.2), Vector3(0, 1.655, -0.06), LowPoly.mat(Color(0.05, 0.05, 0.05)), Vector3.ZERO, 0.03)
+	var eye: Material = LowPoly.glow(Color(1.0, 0.25, 0.15), 3.0)
+	LowPoly.ball(root, 0.026, Vector3(-0.058, 1.655, -0.15), eye)
+	LowPoly.ball(root, 0.026, Vector3(0.058, 1.655, -0.15), eye)
+	var bag: Node3D = LowPoly.group(root, "Bag", Vector3(0, 1.15, 0.3))
+	LowPoly.ball(bag, 0.28, Vector3.ZERO, LowPoly.mat(Color(0.75, 0.68, 0.5), 1.0), Vector3(1, 1.2, 0.8))
+	LowPoly.cyl(bag, 0.07, 0.12, Vector3(0, 0.34, 0), LowPoly.mat(Color(0.75, 0.68, 0.5), 1.0))
+	bag.visible = false
+	return root
+
+
+## Mueve piernas y brazos según la fase del paso (en radianes). Con `amount` 0 se queda quieto.
+static func walk(model: Node3D, phase: float, amount: float) -> void:
+	var swing: float = sin(phase) * WALK_SWING * amount
+	_rotate_x(model, "LegL", swing)
+	_rotate_x(model, "LegR", -swing)
+	_rotate_x(model, "ArmL", -swing * 0.8)
+	_rotate_x(model, "ArmR", swing * 0.8)
+
+
+## Cubo de fregar amarillo con ruedas y escurridor.
+static func bucket() -> Node3D:
+	var root := Node3D.new()
+	var yellow: Material = LowPoly.mat(Color(0.9, 0.75, 0.15), 0.6)
+	LowPoly.cyl(root, 0.2, 0.36, Vector3(0, 0.26, 0), yellow, Vector3.ZERO, 0.26, 14)
+	LowPoly.cyl(root, 0.235, 0.02, Vector3(0, 0.42, 0), LowPoly.mat(Color(0.3, 0.55, 0.85, 0.85), 0.1), Vector3.ZERO, -1.0, 14)
+	LowPoly.box(root, Vector3(0.3, 0.14, 0.14), Vector3(0, 0.5, -0.2), LowPoly.mat(Color(0.25, 0.4, 0.7)))
+	var wheel: Material = LowPoly.mat(Color(0.1, 0.1, 0.1))
+	for x: float in [-0.17, 0.17]:
+		for z: float in [-0.17, 0.17]:
+			LowPoly.cyl(root, 0.045, 0.04, Vector3(x, 0.045, z), wheel, Vector3(0, 0, PI * 0.5), -1.0, 8)
+	return root
+
+
+## Caja registradora.
+static func register() -> Node3D:
+	var root := Node3D.new()
+	var body: Material = LowPoly.mat(Color(0.25, 0.27, 0.3), 0.5)
+	LowPoly.box(root, Vector3(0.5, 0.16, 0.45), Vector3(0, 0.08, 0), body)
+	LowPoly.box(root, Vector3(0.44, 0.1, 0.3), Vector3(0, 0.2, 0.05), body, Vector3(-0.35, 0, 0))
+	LowPoly.box(root, Vector3(0.3, 0.2, 0.04), Vector3(0, 0.36, -0.14), body, Vector3(-0.2, 0, 0))
+	LowPoly.box(root, Vector3(0.26, 0.15, 0.01), Vector3(0, 0.365, -0.115), LowPoly.glow(Color(0.3, 0.9, 0.5), 1.2), Vector3(-0.2, 0, 0))
+	LowPoly.box(root, Vector3(0.46, 0.06, 0.02), Vector3(0, 0.06, 0.23), LowPoly.mat(Color(0.85, 0.7, 0.2), 0.3, 0.8))
+	return root
+
+
+## Mercancía cara: una caja con lazo dorado.
+static func goods() -> Node3D:
+	var root := Node3D.new()
+	LowPoly.box(root, Vector3(0.5, 0.36, 0.4), Vector3(0, 0.18, 0), LowPoly.mat(Color(0.45, 0.2, 0.5)))
+	var ribbon: Material = LowPoly.mat(Color(0.95, 0.8, 0.3), 0.3, 0.8)
+	LowPoly.box(root, Vector3(0.52, 0.37, 0.07), Vector3(0, 0.18, 0), ribbon)
+	LowPoly.box(root, Vector3(0.07, 0.37, 0.42), Vector3(0, 0.18, 0), ribbon)
+	LowPoly.ball(root, 0.06, Vector3(0, 0.39, 0), ribbon)
+	return root
+
+
+static func _rotate_x(model: Node3D, part: String, angle: float) -> void:
+	var node: Node3D = model.get_node_or_null(part) as Node3D
+	if node:
+		node.rotation.x = angle

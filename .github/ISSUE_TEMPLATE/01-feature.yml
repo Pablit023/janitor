@@ -1,0 +1,63 @@
+name: Feature de gameplay
+description: Proponer una mecánica, sistema o contenido nuevo
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción
+      description: Qué se añade, en una o dos frases.
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Para qué
+      description: Historia de jugador.
+      placeholder: Como <jugador/host/cliente>, quiero <acción> para <beneficio/diversión>.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Área
+      multiple: true
+      options:
+        - Conserjes (construcción, IA, habilidades)
+        - Limpieza / basura / caos
+        - Multijugador / red
+        - Mapa / niveles
+        - UI / menús
+        - Arte / audio
+        - Herramientas / pipeline
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Propuesta
+      description: Escenas, scripts, señales y RPCs implicados.
+
+  - type: textarea
+    id: acceptance_criteria
+    attributes:
+      label: Criterios de aceptación
+      description: Cada criterio debe ser observable y decir cómo se verifica.
+      value: |
+        - [ ] Criterio 1 [Test GUT]
+        - [ ] Criterio 2 [Playtest co-op]
+        - [ ] Criterio 3 [Revisión]
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencias
+      value: |
+        - Depende de: #
+        - Bloquea: #

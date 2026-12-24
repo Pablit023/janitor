@@ -1,0 +1,64 @@
+# CI del juego: el proyecto importa sin errores de script y los tests GUT pasan.
+# Estructura inspirada en Dalibex/urban-incidence-manager; pasos equivalentes a la skill godot-verify.
+# Los mismos dos comandos pasan en local con Godot 4.3; el workflow en sí aún no ha corrido en GitHub.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GODOT_VERSION: "4.3"
+
+jobs:
+  hygiene:
+    name: hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: No se versiona la caché .godot/ ni archivos .env
+        run: |
+          bad=$(git ls-files | grep -E '(^|/)\.godot/|(^|/)\.env$' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Archivos que no deben versionarse: $bad"
+            exit 1
+          fi
+
+  godot:
+    name: godot
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Importar el proyecto y buscar errores de script
+        run: |
+          godot --headless --path . --import 2>&1 | tee import.log
+          if grep -qE "SCRIPT ERROR|Parse Error" import.log; then
+            echo "::error::Errores de script al importar (ver log)."
+            exit 1
+          fi
+
+      - name: Tests GUT
+        run: |
+          if [ ! -d addons/gut ]; then
+            echo "::warning::GUT no está instalado en addons/gut; se omiten los tests."
+            exit 0
+          fi
+          godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://test -ginclude_subdirs -gexit

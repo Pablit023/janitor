@@ -1,0 +1,35 @@
+name: Tarea técnica
+description: Trabajo sin funcionalidad nueva para el jugador (configuración, refactor, pipeline, rendimiento)
+title: "[Task]: "
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Descripción
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Por qué ahora
+      description: Qué problema evita o qué issue desbloquea.
+    validations:
+      required: true
+
+  - type: textarea
+    id: planned_steps
+    attributes:
+      label: Pasos previstos
+      value: |
+        1.
+        2.
+        3.
+
+  - type: textarea
+    id: done
+    attributes:
+      label: Hecho cuando
+      value: |
+        - [ ] godot-verify en verde
+        - [ ]
