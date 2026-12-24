@@ -11,7 +11,7 @@ Un juego cooperativo "friendslop" para 1 a 4 amigos en el que de día sois los c
 1. **Caos entre amigos.** Las mecánicas están pensadas para que pasen cosas graciosas: resbalones, gritos por el walkie, culpar al compañero.
 2. **El día prepara la noche.** Lo que limpias, dejas abierto o rompes de día cambia lo que pasa de noche.
 3. **Voz de proximidad como mecánica.** Solo oyes a quien tienes cerca; de noche el walkie-talkie es tu salvavidas y tiene batería.
-4. **Barato y cutre a propósito.** Estilo low-poly sencillo, para poder hacer contenido rápido y que lo feo también haga gracia.
+4. **Barato y cutre a propósito.** Estilo de dibujo animado con modelos sencillos, para poder hacer contenido rápido y que lo feo también haga gracia.
 
 ## 3. Datos básicos
 
@@ -21,7 +21,7 @@ Un juego cooperativo "friendslop" para 1 a 4 amigos en el que de día sois los c
 | Cómo se juntan | Invitación de amigos por Steam (lobby de Steam) |
 | Vista | 3D en primera persona |
 | Motor | Godot 4 (multijugador con el anfitrión como autoridad) |
-| Estilo visual | Low-poly cutre, colores planos, físicas exageradas |
+| Estilo visual | Dibujo animado: colores vivos y planos, luz en dos tonos, contorno de tinta y muñecos cabezones; físicas exageradas |
 | Mapas iniciales | Centro comercial (primero) y escuela |
 | Duración | 10 minutos de día y 10 minutos de noche por turno |
 

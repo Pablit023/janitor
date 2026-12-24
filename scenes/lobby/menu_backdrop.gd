@@ -15,7 +15,7 @@ const FOV: float = 62.0
 const FRAME_OFFSET: float = -1.7
 ## Dónde posa cada personaje: [posición, giro, fase del paso].
 const CAST_SPOTS: Array = [
-	[Vector3(31.4, 0, 3.3), 0.5, 0.6], [Vector3(32.6, 0, 2.6), 1.1, 1.9], [Vector3(34.6, 0, 7.6), -2.4, 1.2],
+	[Vector3(31.0, 0, 2.95), 2.4, 0.6], [Vector3(32.3, 0, 2.3), 2.0, 1.9], [Vector3(34.6, 0, 7.6), -2.4, 1.2],
 ]
 
 var _camera: Camera3D
@@ -27,11 +27,12 @@ func _ready() -> void:
 	var game: Node = (load(GAME_SCENE) as PackedScene).instantiate()
 	var environment := WorldEnvironment.new()
 	environment.environment = (game.get_node("WorldEnvironment") as WorldEnvironment).environment.duplicate(true)
-	_set_daylight(environment.environment)
 	add_child(environment)
 	var sun: DirectionalLight3D = game.get_node("Sun").duplicate()
-	sun.light_energy = Game.SUN_ENERGY
 	add_child(sun)
+	Look.apply(environment.environment, sun, false)
+	if int(Settings.value("graphics_quality")) >= Settings.QUALITY_MEDIUM:
+		add_child(Look.ink_outline())
 	game.free()
 	add_child(MALL.instantiate())
 	_add_cast()
@@ -55,19 +56,10 @@ func _place_camera() -> void:
 	_camera.look_at(CENTER)
 
 
-func _set_daylight(environment: Environment) -> void:
-	environment.ambient_light_energy = Game.DAY_AMBIENT
-	environment.ambient_light_color = Color(1.0, 0.97, 0.92)
-	var sky: ProceduralSkyMaterial = environment.sky.sky_material as ProceduralSkyMaterial
-	sky.sky_top_color = Game.DAY_SKY_TOP
-	sky.sky_horizon_color = Game.DAY_SKY_HORIZON
-	sky.ground_horizon_color = Game.DAY_SKY_HORIZON
-
-
 func _add_cast() -> void:
 	var cast: Array[Node3D] = [
-		Models.person(Color(0.3, 0.5, 0.75), Color(0.2, 0.25, 0.35), Color(0.3, 0.5, 0.75)),
-		Models.person(Color(0.85, 0.6, 0.25), Color(0.2, 0.25, 0.35), Color(0.85, 0.6, 0.25)),
+		Models.janitor(Color(0.3, 0.62, 0.85)),
+		Models.janitor(Color(0.95, 0.5, 0.25)),
 		Models.thief(),
 	]
 	for i: int in cast.size():
@@ -77,5 +69,5 @@ func _add_cast() -> void:
 		Models.walk(cast[i], spot[2], 0.5)
 		add_child(cast[i])
 	var bucket: Node3D = Models.bucket()
-	bucket.position = Vector3(32.2, 0, 3.5)
+	bucket.position = Vector3(31.75, 0, 3.1)
 	add_child(bucket)

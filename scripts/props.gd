@@ -28,7 +28,7 @@ const PHARMA: Array[Color] = [
 ]
 ## Altura y adelanto de los ojos de los muebles que cobran vida.
 const EYES: Dictionary = {
-	&"mannequin": Vector2(1.655, 0.14), &"robot": Vector2(1.82, 0.25), &"skeleton": Vector2(1.66, 0.12), &"mascot": Vector2(1.72, 0.36),
+	&"mannequin": Vector2(1.6, 0.215), &"robot": Vector2(1.82, 0.25), &"skeleton": Vector2(1.66, 0.12), &"mascot": Vector2(1.72, 0.36),
 }
 const STONE: Color = Color(0.74, 0.72, 0.68)
 const PALETTES: Dictionary = {
@@ -36,8 +36,10 @@ const PALETTES: Dictionary = {
 }
 
 
-## Construye un modelo por su nombre (el de la función) con sus argumentos.
+## Construye un modelo por su nombre (el de la función, aquí o en Scenery) con sus argumentos.
 static func build(model: StringName, args: Array) -> Node3D:
+	if (Scenery as Script).has_method(model):
+		return (Scenery as Object).callv(model, args)
 	if not (Props as Script).has_method(model):
 		push_warning("Props: no existe el modelo '%s'" % model)
 		return Node3D.new()
@@ -113,19 +115,26 @@ static func atm() -> Node3D:
 	return root
 
 
-## Coche aparcado.
+## Coche aparcado, corto y rechoncho.
 static func car(color: Color) -> Node3D:
 	var root := Node3D.new()
-	var paint: Material = LowPoly.mat(color, 0.35, 0.3)
-	LowPoly.box(root, Vector3(1.8, 0.55, 4.2), Vector3(0, 0.6, 0), paint)
-	LowPoly.box(root, Vector3(1.6, 0.55, 2.2), Vector3(0, 1.12, 0.15), paint)
-	LowPoly.box(root, Vector3(1.62, 0.4, 2.0), Vector3(0, 1.14, 0.15), LowPoly.mat(Color(0.15, 0.2, 0.25), 0.1, 0.5))
-	var tyre: Material = LowPoly.mat(Color(0.08, 0.08, 0.08), 0.9)
+	var paint: Material = LowPoly.mat(color, 0.4, 0.2)
+	var chrome: Material = LowPoly.mat(Color(0.88, 0.88, 0.92), 0.3, 0.6)
+	var window: Material = LowPoly.mat(Color(0.35, 0.6, 0.75), 0.2)
+	LowPoly.box(root, Vector3(1.85, 0.62, 4.1), Vector3(0, 0.66, 0), paint, Vector3.ZERO, 0.24)
+	LowPoly.box(root, Vector3(1.55, 0.78, 2.2), Vector3(0, 1.15, 0.2), paint, Vector3.ZERO, 0.3)
+	LowPoly.box(root, Vector3(1.6, 0.36, 1.6), Vector3(0, 1.2, 0.2), window, Vector3.ZERO, 0.1)
+	LowPoly.box(root, Vector3(1.24, 0.36, 2.24), Vector3(0, 1.2, 0.2), window, Vector3.ZERO, 0.1)
+	LowPoly.box(root, Vector3(1.62, 0.42, 0.1), Vector3(0, 1.19, 0.25), paint)
+	for z: float in [-2.02, 2.02]:
+		LowPoly.box(root, Vector3(1.75, 0.16, 0.2), Vector3(0, 0.45, z), chrome, Vector3.ZERO, 0.07)
 	for x: float in [-0.9, 0.9]:
-		for z: float in [-1.35, 1.35]:
-			LowPoly.cyl(root, 0.33, 0.24, Vector3(x, 0.33, z), tyre, Vector3(0, 0, PI * 0.5))
-	LowPoly.box(root, Vector3(1.5, 0.12, 0.05), Vector3(0, 0.7, -2.1), LowPoly.glow(Color(1.0, 0.95, 0.8), 0.3))
-	LowPoly.box(root, Vector3(1.5, 0.1, 0.05), Vector3(0, 0.72, 2.1), LowPoly.mat(Color(0.6, 0.12, 0.1)))
+		for z: float in [-1.3, 1.3]:
+			LowPoly.cyl(root, 0.37, 0.26, Vector3(x, 0.37, z), LowPoly.mat(DARK), Vector3(0, 0, PI * 0.5))
+			LowPoly.cyl(root, 0.19, 0.3, Vector3(x, 0.37, z), chrome, Vector3(0, 0, PI * 0.5))
+	for x: float in [-0.62, 0.62]:
+		LowPoly.ball(root, 0.17, Vector3(x, 0.76, -1.97), LowPoly.glow(Color(1.0, 0.95, 0.75), 0.9), Vector3(1, 1, 0.5))
+		LowPoly.box(root, Vector3(0.3, 0.16, 0.08), Vector3(x, 0.78, 2.03), LowPoly.mat(Color(0.9, 0.2, 0.18), 0.4), Vector3.ZERO, 0.035)
 	return root
 
 
@@ -187,25 +196,66 @@ static func tv(width: float, color: Color) -> Node3D:
 	return root
 
 
-## Estantería con cajas de colores en las baldas.
+## Estantería llena. Lo que hay en las baldas depende de la paleta: libros de canto, ropa doblada,
+## juguetes, balones, botes de farmacia o cajas de aparatos.
 static func shelf(width: float, palette_name: String, seed_value: int) -> Node3D:
 	var palette: Array[Color] = PALETTES.get(palette_name, TOYS)
 	var root := Node3D.new()
-	var frame: Material = LowPoly.mat(Color(0.42, 0.44, 0.48), 0.6)
-	LowPoly.box(root, Vector3(width, 1.9, 0.05), Vector3(0, 0.95, 0.3), frame)
+	var wooden: bool = palette_name == "books" or palette_name == "clothes"
+	var frame: Material = LowPoly.mat(Color(0.62, 0.42, 0.28) if wooden else Color(0.8, 0.8, 0.86), 0.8)
+	LowPoly.box(root, Vector3(width, 1.9, 0.05), Vector3(0, 0.95, 0.3), LowPoly.mat(Color(0.48, 0.31, 0.22) if wooden else Color(0.62, 0.62, 0.72)))
 	for x: float in [-width * 0.5, width * 0.5]:
-		LowPoly.box(root, Vector3(0.05, 1.9, 0.65), Vector3(x, 0.95, 0), frame)
+		LowPoly.box(root, Vector3(0.06, 1.95, 0.66), Vector3(x, 0.96, 0), frame, Vector3.ZERO, 0.015)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	for level: int in 4:
 		var y: float = 0.15 + level * 0.47
-		LowPoly.box(root, Vector3(width, 0.04, 0.65), Vector3(0, y, 0), frame)
-		var x: float = -width * 0.5 + 0.12
-		while x < width * 0.5 - 0.3:
-			var size := Vector3(rng.randf_range(0.18, 0.4), rng.randf_range(0.16, 0.36), rng.randf_range(0.25, 0.45))
-			LowPoly.box(root, size, Vector3(x + size.x * 0.5, y + 0.02 + size.y * 0.5, -0.05), LowPoly.mat(palette[rng.randi() % palette.size()], 0.9))
-			x += size.x + rng.randf_range(0.03, 0.14)
+		LowPoly.box(root, Vector3(width, 0.05, 0.65), Vector3(0, y, 0), frame, Vector3.ZERO, 0.012)
+		var x: float = -width * 0.5 + 0.08
+		while x < width * 0.5 - 0.42:
+			x += _stock(root, palette_name, Vector3(x, y + 0.025, -0.05), palette[rng.randi() % palette.size()], rng)
 	return root
+
+
+## Pone un artículo en la balda, con su esquina izquierda en `at`, y devuelve el hueco que ocupa.
+static func _stock(root: Node3D, kind: String, at: Vector3, color: Color, rng: RandomNumberGenerator) -> float:
+	var paint: Material = LowPoly.mat(color, 0.8)
+	var label: Material = LowPoly.mat(Color(1.0, 0.97, 0.9))
+	match kind:
+		"books":
+			if rng.randf() < 0.12:
+				return rng.randf_range(0.1, 0.25)
+			var book := Vector3(snappedf(rng.randf_range(0.06, 0.12), 0.02), snappedf(rng.randf_range(0.25, 0.37), 0.03), 0.3)
+			LowPoly.box(root, book, at + Vector3(book.x * 0.5, book.y * 0.5, 0), paint, Vector3.ZERO, 0.0)
+			LowPoly.box(root, Vector3(book.x * 0.7, 0.03, 0.01), at + Vector3(book.x * 0.5, book.y * 0.75, -0.153), label, Vector3.ZERO, 0.0)
+			return book.x + 0.008
+		"clothes":
+			for layer: int in rng.randi_range(2, 5):
+				LowPoly.box(root, Vector3(0.34, 0.06, 0.4), at + Vector3(0.18, 0.03 + layer * 0.062, 0), LowPoly.mat(color.lightened(0.12 * (layer % 2)), 1.0), Vector3.ZERO, 0.025)
+			return 0.42
+		"toys", "sports":
+			var radius: float = snappedf(rng.randf_range(0.11, 0.17), 0.02)
+			match rng.randi() % 3:
+				0:
+					LowPoly.ball(root, radius, at + Vector3(radius, radius, 0), paint)
+				1:
+					LowPoly.box(root, Vector3(radius * 1.9, radius * 1.7, 0.3), at + Vector3(radius, radius * 0.85, 0), paint)
+					LowPoly.ball(root, radius * 0.5, at + Vector3(radius, radius * 0.9, -0.14), label, Vector3(1, 1, 0.3))
+				2:
+					LowPoly.cyl(root, radius * 0.9, radius * 2.0, at + Vector3(radius, radius, 0), paint, Vector3.ZERO, radius * (0.25 if kind == "toys" else 0.9))
+					LowPoly.cyl(root, radius * 0.75, radius * 0.4, at + Vector3(radius, radius * 0.8, 0), label, Vector3.ZERO, radius * (0.5 if kind == "toys" else 0.95))
+			return radius * 2.0 + 0.06
+		"pharma":
+			if rng.randf() < 0.5:
+				LowPoly.cyl(root, 0.075, 0.2, at + Vector3(0.08, 0.1, 0), paint)
+				LowPoly.cyl(root, 0.079, 0.08, at + Vector3(0.08, 0.1, 0), label)
+				LowPoly.cyl(root, 0.05, 0.06, at + Vector3(0.08, 0.23, 0), label)
+				return 0.19
+	# Cajas con su etiqueta.
+	var size := Vector3(snappedf(rng.randf_range(0.22, 0.38), 0.04), snappedf(rng.randf_range(0.18, 0.34), 0.04), 0.34)
+	LowPoly.box(root, size, at + Vector3(size.x * 0.5, size.y * 0.5, 0), paint, Vector3.ZERO, 0.02)
+	LowPoly.box(root, Vector3(size.x * 0.6, size.y * 0.42, 0.01), at + Vector3(size.x * 0.5, size.y * 0.55, -0.172), label, Vector3.ZERO, 0.0)
+	return size.x + 0.04
 
 
 ## Mesa redonda de la zona de comidas con cuatro taburetes.

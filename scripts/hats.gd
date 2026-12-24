@@ -12,7 +12,9 @@ const CATALOG: Dictionary = {
 	"plunger": {"name": "Desatascador", "shifts": 12, "weeks": 0},
 	"crown": {"name": "Corona de empleado del mes", "shifts": 0, "weeks": 1},
 }
-const HEAD: Vector3 = Vector3(0, 1.7, 0)
+const HEAD: Vector3 = Vector3(0, 1.67, 0)
+## Los gorros están medidos para una cabeza de 15 cm de radio.
+const HEAD_SCALE: float = 1.48
 
 
 static func is_unlocked(id: String, shifts: int, weeks: int) -> bool:
@@ -36,6 +38,7 @@ static func clean_id(id: String) -> String:
 ## Lo añade a un modelo de persona hecho con pelo y sin gorro.
 static func put_on(model: Node3D, id: String, color: Color) -> void:
 	var hat: Node3D = LowPoly.group(model, "Hat", HEAD)
+	hat.scale = Vector3.ONE * HEAD_SCALE
 	var cloth: Material = LowPoly.mat(color, 0.9)
 	match clean_id(id):
 		"cap":

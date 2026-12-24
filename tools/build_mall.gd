@@ -25,6 +25,7 @@ func _build() -> void:
 	_build_shell()
 	_build_outside()
 	_build_corridor()
+	_build_decoration()
 	_build_shops()
 	_build_south_rooms()
 	_build_plaza()
@@ -113,6 +114,37 @@ func _build_outside() -> void:
 		_prop("LampPost%sA" % tag, "lamp_post", [], Vector3(PLAZA_X - 4.6, 0, side * 18.0), -side * PI * 0.5)
 		_prop("LampPost%sB" % tag, "lamp_post", [], Vector3(PLAZA_X + 4.6, 0, side * 18.0), -side * PI * 0.5)
 		_prop("OutsideBin" + tag, "trash_bin", [], Vector3(PLAZA_X + 3.2, 0, side * 15.8))
+	var trees: Array = [
+		Vector3(-14, 0, 20), Vector3(-2, 0, 22), Vector3(10, 0, 20.5), Vector3(20, 0, 24), Vector3(41, 0, 23), Vector3(52, 0, 20.5), Vector3(62, 0, 22),
+		Vector3(-12, 0, -21), Vector3(2, 0, -23), Vector3(14, 0, -20.5), Vector3(40, 0, -22), Vector3(54, 0, -21), Vector3(-36, 0, -9), Vector3(-37, 0, 8), Vector3(80, 0, -8), Vector3(81, 0, 9),
+	]
+	for i: int in trees.size():
+		_prop("Tree%d" % i, "tree", [i], trees[i], i * 1.3)
+	for x: float in [-13.0, -4.0, 5.0, 14.0, 44.0, 53.0]:
+		for side: float in [-1.0, 1.0]:
+			_prop("Hedge%d_%d" % [int(x), int(side)], "hedge", [5.0], Vector3(x, 0, side * 17.2))
+	_skyline(Rect2(-HALF_X, -HALF_Z, EAST_X + HALF_X, HALF_Z * 2.0))
+
+
+## Carteles, relojes y banderines: nada de esto se toca, pero llena las paredes.
+func _build_decoration() -> void:
+	var south := Vector3(0, 1.9, -CORRIDOR_Z)
+	var posters: Array = [
+		["mop", Color(0.98, 0.72, 0.3), -19.4], ["sale", Color(0.3, 0.68, 0.72), -14.0], ["eye", Color(0.95, 0.52, 0.45), -1.0],
+		["star", Color(0.45, 0.45, 0.8), 40.4], ["ice_cream", Color(0.4, 0.75, 0.68), 47.2], ["mop", Color(0.95, 0.52, 0.45), 57.0],
+	]
+	for i: int in posters.size():
+		_poster("Poster%d" % i, posters[i][0], posters[i][1], south + Vector3(posters[i][2], 0, 0), Vector3.BACK)
+	for side: float in [-1.0, 1.0]:
+		var wall: float = PLAZA_X0 if side < 0 else PLAZA_X1
+		var inward := Vector3(-side, 0, 0)
+		_poster("PlazaPosterA%d" % int(side), "ice_cream", Color(0.4, 0.75, 0.68), Vector3(wall, 2.1, -9.5), inward)
+		_poster("PlazaPosterB%d" % int(side), "sale", Color(0.95, 0.52, 0.45), Vector3(wall, 2.1, 7.0), inward)
+		_prop("PlazaClock%d" % int(side), "clock", [], Vector3(wall, 5.2, 0) + inward * 0.2, side * PI * 0.5)
+	for z: float in [-11.0, 11.0]:
+		_prop("PlazaBunting%d" % int(z), "bunting", [15.4], Vector3(PLAZA_X, 5.9, z))
+	for x: float in [-15.0, 0.0, 15.0, 45.0, 59.0]:
+		_prop("CorridorBunting%d" % int(x), "bunting", [7.4], Vector3(x + 1.0, 3.85, 0), PI * 0.5)
 
 
 func _build_corridor() -> void:

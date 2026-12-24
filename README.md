@@ -89,7 +89,8 @@ godot --headless --path . -s addons/gut/gut_cmdln.gd -gexit
 - `tools/generate_audio.py` genera todos los efectos y la música de `assets/audio/` (necesita Python con numpy y, para la música, ffmpeg; con `--solo-nuevos` no hace falta). Para cambiar un sonido, cambia su receta ahí y vuelve a ejecutarlo.
 - `tools/perf.tscn` mide la carga y los fotogramas por segundo de cada mapa, de día y de noche.
 - `tools/photo.tscn` (con `-- --map=school` para la escuela) y `tools/ui_photo.tscn` guardan capturas del mapa y de los menús en `user://capturas/` sin tener que jugar.
-- Los muebles del mapa son nodos `Prop` (`scenes/props/prop.gd`) que construyen su modelo en código desde `scripts/props.gd`; las personas, herramientas y el botín salen de `scripts/models.gd`.
+- Los muebles del mapa son nodos `Prop` (`scenes/props/prop.gd`) que construyen su modelo en código desde `scripts/props.gd`; las personas, herramientas y el botín salen de `scripts/models.gd`. El decorado y el horizonte están en `scripts/scenery.gd`.
+- El estilo gráfico (dibujo animado) se decide en pocos sitios: `scripts/look.gd` (cielo, sol, ambiente, contorno), `LowPoly.mat` (color de los modelos), las tablas `WALLS`, `TILES` y `GROUNDS` de `tools/map_builder.gd` (hay que regenerar los mapas) y los sombreadores de `assets/shaders/`.
 
 ## Cómo trabajamos
 

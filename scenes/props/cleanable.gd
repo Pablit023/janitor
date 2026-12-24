@@ -30,7 +30,18 @@ const BRUSH_RADIUS: Dictionary = {Kind.STAIN: 0.38, Kind.WINDOW: 0.55, Kind.SLIM
 const CELL_SECONDS: Dictionary = {Kind.STAIN: 0.22, Kind.WINDOW: 0.2, Kind.SLIME: 0.3}
 const TOILET_PUMPS: int = 10
 const STAIN_BLOB_SIZE: float = 0.8
-const STAIN_ALPHA: float = 0.9
+const BLOB_EDGE: float = 0.93
+## Goterones claros de una mancha: qué parte de las celdas, cuántos intentos para dar con una céntrica y tamaño.
+const DROP_SHARE: float = 0.2
+const DROP_TRIES: int = 4
+const DROP_SCALE: float = 0.45
+## La roña queda por delante del cristal, y en un espejo, del lado de la sala.
+const GRIME_OFFSET: float = 0.03
+const GRIME_SORTING: float = 0.2
+const STAIN_COLOR: Color = Color(0.34, 0.19, 0.12)
+const STAIN_LIGHT: Color = Color(0.5, 0.31, 0.17)
+const FRAME_COLOR: Color = Color(0.93, 0.92, 0.95)
+const MUCK_COLOR: Color = Color(0.45, 0.32, 0.12)
 
 static var _blob_texture: GradientTexture2D
 
@@ -54,6 +65,7 @@ var cells: PackedByteArray = PackedByteArray()
 
 var _cell_positions: PackedVector3Array = PackedVector3Array()
 var _cell_colors: PackedColorArray = PackedColorArray()
+var _cell_scales: PackedVector3Array = PackedVector3Array()
 var _multimesh: MultiMesh
 var _muck_material: StandardMaterial3D
 var _aim_shape: CollisionShape3D
@@ -212,9 +224,12 @@ func _flatten(point: Vector3) -> Vector2:
 func _update_visuals() -> void:
 	if _multimesh != null:
 		for i: int in cells.size():
-			var color: Color = _cell_colors[i]
-			color.a *= cells[i] / float(FULL)
-			_multimesh.set_instance_color(i, color)
+			var left: float = cells[i] / float(FULL)
+			if kind == Kind.WINDOW:
+				_multimesh.set_instance_color(i, Color(1.0, 1.0, 1.0, left))
+				continue
+			# Al frotar, cada mancha del suelo encoge hasta desaparecer.
+			_multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(_cell_scales[i] * left), _cell_positions[i]))
 	if _muck_material != null:
 		_muck_material.albedo_color.a = 1.0 - progress() * 0.9
 	if is_floor_dirt():
@@ -235,13 +250,14 @@ func _rebuild() -> void:
 	_aim_shape = null
 	_cell_positions = PackedVector3Array()
 	_cell_colors = PackedColorArray()
+	_cell_scales = PackedVector3Array()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(str(name))
 	match kind:
 		Kind.STAIN, Kind.SLIME:
 			_build_stain(rng)
 		Kind.WINDOW:
-			_build_window(rng)
+			_build_window()
 		Kind.TOILET:
 			_build_toilet()
 	cells = PackedByteArray()
@@ -256,45 +272,41 @@ func _generated(node: Node) -> Node:
 	return node
 
 
-## Una malla repetida por celda; el color de cada instancia lleva la suciedad en el alfa.
-func _build_cells_mesh(mesh: PrimitiveMesh, scales: PackedVector3Array, texture: Texture2D = null) -> void:
-	var material := StandardMaterial3D.new()
-	material.vertex_color_use_as_albedo = true
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.roughness = 1.0
-	if texture != null:
-		# Suciedad húmeda: algo brillante y con el borde desvanecido.
-		material.albedo_texture = texture
-		material.roughness = 0.35
+## Una malla repetida por celda.
+func _build_cells_mesh(mesh: PrimitiveMesh, material: Material, scales: PackedVector3Array) -> void:
 	mesh.material = material
+	_cell_scales = scales
 	_multimesh = MultiMesh.new()
 	_multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	_multimesh.use_colors = true
 	_multimesh.mesh = mesh
 	_multimesh.instance_count = _cell_positions.size()
 	for i: int in _cell_positions.size():
-		var basis: Basis = Basis.IDENTITY.scaled(scales[i])
-		_multimesh.set_instance_transform(i, Transform3D(basis, _cell_positions[i]))
+		_multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(scales[i]), _cell_positions[i]))
+		_multimesh.set_instance_color(i, _cell_colors[i] if i < _cell_colors.size() else Color.WHITE)
 	var instance := MultiMeshInstance3D.new()
 	instance.multimesh = _multimesh
 	instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	instance.sorting_offset = GRIME_SORTING
 	_generated(instance)
 
 
-static func _soft_blob_texture() -> GradientTexture2D:
+## Disco opaco con el borde casi recortado.
+static func _blob() -> GradientTexture2D:
 	if _blob_texture != null:
 		return _blob_texture
 	var gradient := Gradient.new()
 	gradient.set_color(0, Color(1, 1, 1, 1))
 	gradient.set_color(1, Color(1, 1, 1, 0))
-	gradient.add_point(0.6, Color(1, 1, 1, 0.9))
+	gradient.set_offset(0, BLOB_EDGE)
+	gradient.set_offset(1, 1.0)
 	_blob_texture = GradientTexture2D.new()
 	_blob_texture.gradient = gradient
 	_blob_texture.fill = GradientTexture2D.FILL_RADIAL
 	_blob_texture.fill_from = Vector2(0.5, 0.5)
 	_blob_texture.fill_to = Vector2(1.0, 0.5)
-	_blob_texture.width = 64
-	_blob_texture.height = 64
+	_blob_texture.width = 128
+	_blob_texture.height = 128
 	return _blob_texture
 
 
@@ -311,9 +323,11 @@ func _build_stain(rng: RandomNumberGenerator) -> void:
 	area.add_child(_aim_shape)
 	_generated(area)
 
-	var base := Color(0.24, 0.16, 0.08).lerp(Color(0.2, 0.22, 0.11), rng.randf() * 0.6)
+	var base: Color = STAIN_COLOR
+	var light: Color = STAIN_LIGHT
 	if kind == Kind.SLIME:
-		base = Color(0.25, 0.85, 0.35)
+		base = Color(0.2, 0.78, 0.36)
+		light = Color(0.5, 1.0, 0.45)
 		var glow := OmniLight3D.new()
 		glow.light_color = Color(0.35, 1.0, 0.45)
 		glow.light_energy = 0.9
@@ -333,19 +347,35 @@ func _build_stain(rng: RandomNumberGenerator) -> void:
 			_cell_positions.append(spot)
 			var size: float = rng.randf_range(0.9, 1.3)
 			scales.append(Vector3(size, 1.0, size))
-			var color: Color = base.darkened(rng.randf() * 0.3)
-			color.a = STAIN_ALPHA
-			_cell_colors.append(color)
-	# Cada celda es una mancha difusa; al solaparse forman una sola mancha de bordes suaves.
+			_cell_colors.append(base)
+	# Encima, unos goterones más claros hacia el centro. Se dibujan en orden, así que van al final.
+	var drops: int = maxi(int(_cell_positions.size() * DROP_SHARE), 1)
+	for i: int in range(_cell_positions.size() - 1, _cell_positions.size() - 1 - drops, -1):
+		var other: int = rng.randi_range(0, i)
+		for tries: int in DROP_TRIES:
+			if _cell_positions[other].length() < STAIN_RADIUS * 0.7:
+				break
+			other = rng.randi_range(0, i)
+		var spot: Vector3 = _cell_positions[other]
+		_cell_positions[other] = _cell_positions[i]
+		_cell_positions[i] = spot
+		_cell_colors[i] = light
+		scales[i] *= DROP_SCALE
 	var blob := PlaneMesh.new()
 	blob.size = Vector2.ONE * STAIN_BLOB_SIZE
-	_build_cells_mesh(blob, scales, _soft_blob_texture())
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.vertex_color_is_srgb = true
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	# Un manchurrón de borde recortado por celda: solapados parecen una sola mancha.
+	material.albedo_texture = _blob()
+	_build_cells_mesh(blob, material, scales)
 	if kind == Kind.SLIME:
-		var slime: StandardMaterial3D = blob.material
-		slime.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 
-func _build_window(rng: RandomNumberGenerator) -> void:
+func _build_window() -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = Layers.WALLS | Layers.INTERACTABLES
 	body.collision_mask = 0
@@ -357,19 +387,14 @@ func _build_window(rng: RandomNumberGenerator) -> void:
 	body.add_child(shape)
 	_generated(body)
 
-	var glass_mat := StandardMaterial3D.new()
-	glass_mat.albedo_color = Color(0.75, 0.9, 0.95, 0.16)
-	glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass_mat.roughness = 0.05
-	glass_mat.metallic = 0.2
-	if mirror:
-		glass_mat.albedo_color = Color(0.78, 0.84, 0.86)
-		glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-		glass_mat.metallic = 0.95
-	var glass: MeshInstance3D = LowPoly.box(self, Vector3(window_size.x, window_size.y, 0.05), Vector3(0, window_size.y * 0.5, 0), glass_mat)
-	glass.set_meta("generated", true)
-	# Marco de aluminio.
-	var frame: Material = LowPoly.mat(Color(0.32, 0.33, 0.36), 0.4, 0.7)
+	var pane := QuadMesh.new()
+	pane.size = window_size
+	var glass := MeshInstance3D.new()
+	glass.mesh = pane
+	glass.material_override = Look.mirror() if mirror else Look.glass()
+	glass.position.y = window_size.y * 0.5
+	_generated(glass)
+	var frame: Material = LowPoly.mat(FRAME_COLOR)
 	for piece: Array in [
 		[Vector3(window_size.x + 0.1, 0.1, 0.14), Vector3(0, 0.05, 0)],
 		[Vector3(window_size.x + 0.1, 0.1, 0.14), Vector3(0, window_size.y - 0.05, 0)],
@@ -384,12 +409,11 @@ func _build_window(rng: RandomNumberGenerator) -> void:
 	var scales := PackedVector3Array()
 	for row: int in rows:
 		for column: int in columns:
-			_cell_positions.append(Vector3((column + 0.5) * cell.x - window_size.x * 0.5, (row + 0.5) * cell.y, 0.0))
-			scales.append(Vector3(cell.x * 0.97, cell.y * 0.97, 1.0))
-			_cell_colors.append(Color(0.5, 0.45, 0.3, rng.randf_range(0.45, 0.75)))
-	var smear := BoxMesh.new()
-	smear.size = Vector3(1.0, 1.0, 0.07)
-	_build_cells_mesh(smear, scales)
+			_cell_positions.append(Vector3((column + 0.5) * cell.x - window_size.x * 0.5, (row + 0.5) * cell.y, -GRIME_OFFSET if mirror else GRIME_OFFSET))
+			scales.append(Vector3(cell.x, cell.y, 1.0))
+	var smear := QuadMesh.new()
+	smear.size = Vector2.ONE
+	_build_cells_mesh(smear, Look.smudge(), scales)
 
 
 func _build_toilet() -> void:
@@ -417,7 +441,7 @@ func _build_toilet() -> void:
 	LowPoly.box(model, Vector3(0.5, 0.5, 0.04), Vector3(0, 0.7, -0.17), LowPoly.mat(Color(0.85, 0.85, 0.88), 0.3), Vector3(-0.12, 0, 0))
 	LowPoly.cyl(model, 0.03, 0.02, Vector3(0.15, 0.9, -0.3), LowPoly.mat(Color(0.7, 0.7, 0.75), 0.3, 0.8))
 	_muck_material = StandardMaterial3D.new()
-	_muck_material.albedo_color = Color(0.36, 0.25, 0.08, 1.0)
+	_muck_material.albedo_color = MUCK_COLOR
 	_muck_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_muck_material.roughness = 0.3
 	LowPoly.cyl(model, 0.25, 0.03, Vector3(0, 0.47, 0.05), _muck_material, Vector3.ZERO, -1.0, 14)

@@ -227,6 +227,11 @@ func _build_outside() -> void:
 	]
 	for i: int in trees.size():
 		_prop("Tree%d" % i, "tree", [i], trees[i], i * 1.1)
+	for x: float in [-16.0, 16.0]:
+		_prop("HedgeSouth%d" % int(x), "hedge", [6.0], Vector3(x, 0, -SIDE_Z - 1.4))
+	for z: float in [-9.0, 1.5]:
+		_prop("HedgeWest%d" % int(z), "hedge", [4.0], Vector3(-SIDE_X - 1.6, 0, z), PI * 0.5)
+	_skyline(Rect2(-SIDE_X, -BLOCK_Z, SIDE_X * 2.0, BLOCK_Z * 2.0))
 	_prop("SchoolBoard", "sign_board", [6.4, 0.9, Color(0.5, 0.25, 0.2)], Vector3(0, HEIGHT + 0.75, -BLOCK_Z - 0.05), 0.0)
 	_label("SchoolName", Vector3(0, HEIGHT + 0.75, -BLOCK_Z - 0.1), "ESCUELA EL PUPITRE", Vector3(0, PI, 0), 100)
 
@@ -269,6 +274,13 @@ func _build_corridors() -> void:
 	_prop("CorridorSign", "wet_sign", [], Vector3(-2.6, 0, 6.8), 0.7)
 	for spot: Vector3 in [Vector3(-3.3, 0, -19.2), Vector3(3.3, 0, -19.2), Vector3(-11.4, 0, 9.4)]:
 		_prop("Plant%d_%d" % [int(spot.x), int(spot.z)], "plant", [], spot)
+	_prop("HallClock", "clock", [], Vector3(0, 3.5, -RING_Z - 0.2), 0.0)
+	_prop("HallBunting", "bunting", [7.4], Vector3(0, 3.85, -15.0))
+	_poster("PosterHall", "star", Color(0.45, 0.45, 0.8), Vector3(HALL_X, 1.9, -11.4), Vector3.LEFT)
+	_poster("PosterNorthA", "mop", Color(0.98, 0.72, 0.3), Vector3(-RING_X, 1.9, 7.4), Vector3.RIGHT)
+	_poster("PosterWest", "eye", Color(0.95, 0.52, 0.45), Vector3(-RING_X, 1.9, -1.2), Vector3.RIGHT)
+	_poster("PosterEast", "star", Color(0.3, 0.68, 0.72), Vector3(RING_X, 1.9, 2.6), Vector3.LEFT)
+	_poster("PosterCanteen", "ice_cream", Color(0.4, 0.75, 0.68), Vector3(RING_X, 1.9, -7.6), Vector3.RIGHT)
 	# Vitrina de la entrada, con los disfraces de la función de fin de curso.
 	_prop("HallPlatform", "platform", [3.6, 1.1], Vector3(3.2, 0, -14.2), PI * 0.5)
 	var costumes: Array = [Color(0.6, 0.25, 0.3), Color(0.35, 0.3, 0.55)]

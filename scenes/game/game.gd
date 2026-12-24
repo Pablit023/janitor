@@ -4,15 +4,6 @@ extends Node3D
 ## (ver scenes/game/systems/). Todo lo que cambia el estado del juego lo decide el anfitrión.
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
-const DAY_SKY_TOP: Color = Color(0.36, 0.55, 0.82)
-const DAY_SKY_HORIZON: Color = Color(0.72, 0.8, 0.88)
-const NIGHT_SKY_TOP: Color = Color(0.01, 0.012, 0.03)
-const NIGHT_SKY_HORIZON: Color = Color(0.04, 0.05, 0.09)
-const SUN_ENERGY: float = 1.0
-const DAY_AMBIENT: float = 0.3
-const NIGHT_AMBIENT: float = 0.16
-const BLACKOUT_AMBIENT: float = 0.09
-const MOON_ENERGY: float = 0.12
 ## Jugando solo hace falta más margen para volver de entre los muertos.
 const SOLO_DOWN_GRACE: float = 45.0
 ## Fracción de carga con la que empieza la noche si nadie enchufó el cargador.
@@ -45,9 +36,11 @@ var _ready_peers: Dictionary = {}
 @onready var _players: Node3D = $Players
 @onready var _environment: Environment = $WorldEnvironment.environment
 @onready var _sun: DirectionalLight3D = $Sun
+@onready var _ink: MeshInstance3D = Look.ink_outline()
 
 
 func _ready() -> void:
+	add_child(_ink)
 	if not Network.is_online():
 		# Abierto directamente desde el editor (F6): partida en solitario.
 		if Network.local_name.is_empty():
@@ -364,15 +357,7 @@ func apply_lighting() -> void:
 		lit_area = map.wings.values()[board.lit_wing]
 	for lamp: Lamp in map.lamps():
 		lamp.set_night(night, lit_area.has_point(Vector2(lamp.global_position.x, lamp.global_position.z)), powered)
-	var sky: ProceduralSkyMaterial = _environment.sky.sky_material as ProceduralSkyMaterial
-	sky.sky_top_color = NIGHT_SKY_TOP if night else DAY_SKY_TOP
-	sky.sky_horizon_color = NIGHT_SKY_HORIZON if night else DAY_SKY_HORIZON
-	sky.ground_horizon_color = sky.sky_horizon_color
-	sky.ground_bottom_color = sky.sky_top_color.darkened(0.5)
-	_sun.light_energy = MOON_ENERGY if night else SUN_ENERGY
-	_sun.light_color = Color(0.6, 0.7, 1.0) if night else Color(1.0, 0.96, 0.88)
-	_environment.ambient_light_color = Color(0.4, 0.5, 0.85) if night else Color(1.0, 0.97, 0.92)
-	_environment.ambient_light_energy = (NIGHT_AMBIENT if powered else BLACKOUT_AMBIENT) if night else DAY_AMBIENT
+	Look.apply(_environment, _sun, night, powered)
 
 
 ## Calidad gráfica de los ajustes: sombras de las lámparas, efectos de pantalla y suavizado.
@@ -382,8 +367,7 @@ func _apply_graphics() -> void:
 	for lamp: Lamp in map.lamps():
 		lamp.set_shadows(quality >= Settings.QUALITY_MEDIUM)
 	_environment.ssao_enabled = quality >= Settings.QUALITY_MEDIUM
-	_environment.ssil_enabled = high
-	_environment.ssr_enabled = high
+	_ink.visible = quality >= Settings.QUALITY_MEDIUM
 	_environment.glow_enabled = quality >= Settings.QUALITY_MEDIUM
 	get_viewport().msaa_3d = Viewport.MSAA_4X if high else (Viewport.MSAA_2X if quality == Settings.QUALITY_MEDIUM else Viewport.MSAA_DISABLED)
 

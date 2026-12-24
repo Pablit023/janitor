@@ -43,6 +43,10 @@ Cada feature o fix añade su entrada en el mismo PR que lo introduce.
 
 ### Changed
 
+- Rediseño completo de los gráficos con un solo estilo, de dibujo animado: luz en dos tonos con sombras de color en vez de brillos y texturas realistas, contorno de tinta (calidad media y alta), paredes con zócalo pintado por zonas, suelos y cielo nuevos, y noche azul con charcos de luz roja y luna por el lucernario.
+- Personajes nuevos (cabeza grande, peto y guantes), coches, estanterías con género distinto en cada tienda, y manchas y roña de los cristales que encogen al limpiarlas.
+- Carteles, relojes, banderines, setos, árboles y casas en el horizonte en los dos mapas.
+- Los modelos se montan en bastante menos tiempo, así que los mapas cargan antes.
 - La partida se reparte en un sistema por archivo (`scenes/game/systems/`) y reglas sin escenas (`scripts/rules/`).
 - La cuota ya no es fija: del 60 % al 80 % de un número de tareas que depende de los jugadores.
 - La sala enseña primero cómo entrar y, una vez dentro, el mapa, las opciones y los jugadores: antes no cabía en 720p.
@@ -50,7 +54,7 @@ Cada feature o fix añade su entrada en el mismo PR que lo introduce.
 
 - Menú inicial rediseñado: la plaza en 3D de fondo con la cámara girando, título grande, panel a la izquierda y botones, campos y paneles con estilo propio en toda la interfaz.
 - Las lámparas lejanas dejan de proyectar sombra para que el mapa grande no cueste más de dibujar.
-- Gráficos menos low poly: piezas con cantos redondeados y curvas suaves, personajes con formas redondeadas, cara y manos, lámparas que proyectan sombra, oclusión ambiental, reflejos en el suelo, baldosas con bisel y veteado, paredes con gotelé, manchas de bordes difusos y noche menos roja.
+- Gráficos menos low poly: piezas con cantos redondeados y curvas suaves, personajes con formas redondeadas, cara y manos, lámparas que proyectan sombra, oclusión ambiental y noche menos roja.
 - Salto más corto y con más peso (antes flotaba como en la luna).
 - Limpiar ya no es mantener pulsado: las manchas y los cristales se limpian pasando la herramienta por toda su superficie y los váteres a golpes de desatascador.
 - Limpiar una mancha ya no deja el suelo mojado: los charcos se ponen con la fregona recién sacada del cubo.

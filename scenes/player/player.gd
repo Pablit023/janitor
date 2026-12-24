@@ -140,7 +140,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	var color: Color = COLORS[Network.player_index(peer_id()) % COLORS.size()]
-	_model = Models.person(color, Color(0.22, 0.25, 0.32), color.darkened(0.35), Models.SKIN, "hair")
+	_model = Models.janitor(color, "hair")
 	Hats.put_on(_model, Network.player_hat(peer_id()), color.darkened(0.35))
 	add_child(_model)
 	for mesh: MeshInstance3D in LowPoly.meshes(_model):

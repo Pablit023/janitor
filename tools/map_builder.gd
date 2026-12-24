@@ -11,49 +11,60 @@ const CONTAINERS: Array[String] = [
 	"Valuables", "Lamps", "Decor", "Furniture", "Stations", "Cameras",
 ]
 
+const SKYLINE_HOUSES: int = 18
+const SKYLINE_HILLS: int = 12
+const SKYLINE_NEAR: float = 30.0
+const SKYLINE_FAR: float = 58.0
 const SKIRTING_HEIGHT: float = 0.12
 const DOOR_HEIGHT: float = 2.4
 const SHOP_DOOR_HEIGHT: float = 3.0
-## Pinturas lisas: tonos reales y poco saturados, uno por zona.
+## Paredes por zona: [parte alta, zócalo pintado, raya que los separa, altura del zócalo, ladrillos].
+const WALLS: Dictionary = {
+	"corridor": [Color(1.0, 0.93, 0.79), Color(0.25, 0.66, 0.67), Color(1.0, 0.99, 0.95), 1.15, false],
+	"clothes": [Color(1.0, 0.85, 0.83), Color(0.9, 0.42, 0.54), Color(1.0, 0.98, 0.95), 1.15, false],
+	"electro": [Color(0.78, 0.88, 1.0), Color(0.32, 0.42, 0.82), Color(0.5, 0.95, 1.0), 1.15, false],
+	"toys": [Color(1.0, 0.9, 0.5), Color(0.98, 0.5, 0.26), Color(1.0, 0.99, 0.92), 1.15, false],
+	"booth": [Color(0.88, 0.94, 0.78), Color(0.38, 0.64, 0.42), Color(1.0, 0.97, 0.85), 1.15, false],
+	"storage": [Color(0.93, 0.89, 0.83), Color(0.58, 0.54, 0.7), Color(1.0, 0.82, 0.3), 1.15, false],
+	"food": [Color(1.0, 0.88, 0.7), Color(0.92, 0.36, 0.28), Color(1.0, 0.98, 0.92), 1.15, false],
+	"exterior": [Color(0.99, 0.78, 0.6), Color(0.84, 0.44, 0.36), Color(1.0, 0.95, 0.86), 0.7, true],
+	"books": [Color(0.96, 0.89, 0.72), Color(0.46, 0.36, 0.64), Color(0.98, 0.76, 0.32), 1.15, false],
+	"sports": [Color(0.84, 0.97, 0.91), Color(0.1, 0.64, 0.56), Color(1.0, 0.72, 0.2), 1.15, false],
+	"cafe": [Color(0.98, 0.87, 0.71), Color(0.6, 0.35, 0.27), Color(0.98, 0.74, 0.42), 1.15, false],
+	"pharma": [Color(0.94, 1.0, 0.97), Color(0.38, 0.82, 0.62), Color(1.0, 1.0, 1.0), 1.15, false],
+	"classroom": [Color(1.0, 0.95, 0.76), Color(0.44, 0.74, 0.5), Color(1.0, 1.0, 0.95), 1.15, false],
+	"gym": [Color(1.0, 0.89, 0.68), Color(0.95, 0.55, 0.2), Color(1.0, 1.0, 0.95), 1.6, false],
+	"lab": [Color(0.9, 0.97, 1.0), Color(0.34, 0.66, 0.84), Color(1.0, 1.0, 1.0), 1.15, false],
+}
+## Piezas de un solo color.
 const PAINTS: Dictionary = {
-	"corridor": Color(0.82, 0.78, 0.71), "clothes": Color(0.79, 0.67, 0.65), "electro": Color(0.55, 0.62, 0.69),
-	"toys": Color(0.83, 0.74, 0.54), "booth": Color(0.6, 0.67, 0.61), "storage": Color(0.72, 0.72, 0.69),
-	"food": Color(0.79, 0.61, 0.51), "exterior": Color(0.66, 0.6, 0.55), "skirting": Color(0.3, 0.28, 0.27),
-	"trim": Color(0.36, 0.34, 0.33), "asphalt": Color(0.2, 0.2, 0.22), "sidewalk": Color(0.6, 0.6, 0.58),
-	"ground": Color(0.36, 0.42, 0.33), "line": Color(0.85, 0.85, 0.8), "doormat": Color(0.2, 0.18, 0.17),
-	"books": Color(0.6, 0.66, 0.55), "sports": Color(0.58, 0.72, 0.72), "cafe": Color(0.68, 0.53, 0.42),
-	"pharma": Color(0.84, 0.9, 0.87), "classroom": Color(0.8, 0.79, 0.64), "gym": Color(0.76, 0.62, 0.46),
-	"lab": Color(0.68, 0.78, 0.78),
+	"skirting": Color(0.34, 0.27, 0.42), "trim": Color(0.96, 0.95, 0.92), "line": Color(1.0, 0.97, 0.86), "doormat": Color(0.5, 0.3, 0.42),
 }
-## Pinturas de pared con relieve de gotelé.
-const PLASTERED: Array[String] = ["corridor", "clothes", "electro", "toys", "booth", "storage", "food", "exterior", "books", "sports", "cafe", "pharma", "classroom", "gym", "lab"]
-## Superficies de baldosas: [color A, color B, junta, tamaño, ancho de junta, rugosidad, tablones, pared].
+## Terreno de fuera: [tono A, tono B, marcas, con hierba].
+const GROUNDS: Dictionary = {
+	"ground": [Color(0.42, 0.74, 0.36), Color(0.53, 0.82, 0.4), Color(0.3, 0.6, 0.32), true],
+	"asphalt": [Color(0.4, 0.39, 0.52), Color(0.44, 0.43, 0.56), Color(0.52, 0.51, 0.64), false],
+}
+## Superficies de baldosas: [color A, color B, junta, tamaño, ancho de junta, tablones, pared].
 const TILES: Dictionary = {
-	"floor_corridor": [Color(0.84, 0.81, 0.75), Color(0.76, 0.72, 0.66), Color(0.6, 0.57, 0.53), 1.0, 0.025, 0.16, false, false],
-	"floor_clothes": [Color(0.72, 0.58, 0.42), Color(0.64, 0.5, 0.36), Color(0.42, 0.32, 0.22), 0.22, 0.008, 0.38, true, false],
-	"floor_electro": [Color(0.36, 0.4, 0.46), Color(0.33, 0.37, 0.43), Color(0.26, 0.28, 0.32), 0.6, 0.012, 0.9, false, false],
-	"floor_toys": [Color(0.85, 0.8, 0.62), Color(0.62, 0.72, 0.78), Color(0.55, 0.55, 0.52), 0.75, 0.02, 0.25, false, false],
-	"floor_toilets": [Color(0.82, 0.85, 0.85), Color(0.6, 0.68, 0.7), Color(0.5, 0.54, 0.55), 0.4, 0.02, 0.15, false, false],
-	"floor_booth": [Color(0.4, 0.45, 0.42), Color(0.37, 0.42, 0.39), Color(0.3, 0.34, 0.32), 0.5, 0.01, 0.7, false, false],
-	"floor_storage": [Color(0.56, 0.56, 0.55), Color(0.53, 0.53, 0.52), Color(0.45, 0.45, 0.44), 2.0, 0.02, 0.9, false, false],
-	"floor_food": [Color(0.8, 0.74, 0.64), Color(0.68, 0.46, 0.36), Color(0.5, 0.42, 0.36), 0.6, 0.02, 0.22, false, false],
-	"toilets": [Color(0.8, 0.87, 0.86), Color(0.74, 0.83, 0.82), Color(0.62, 0.69, 0.68), 0.3, 0.012, 0.2, false, true],
-	"floor_plaza": [Color(0.9, 0.88, 0.84), Color(0.66, 0.62, 0.6), Color(0.5, 0.48, 0.46), 2.0, 0.03, 0.1, false, false],
-	"floor_books": [Color(0.5, 0.36, 0.25), Color(0.43, 0.3, 0.2), Color(0.28, 0.2, 0.14), 0.2, 0.008, 0.4, true, false],
-	"floor_sports": [Color(0.42, 0.52, 0.56), Color(0.38, 0.48, 0.52), Color(0.3, 0.38, 0.4), 1.0, 0.012, 0.7, false, false],
-	"floor_cafe": [Color(0.62, 0.47, 0.33), Color(0.55, 0.4, 0.28), Color(0.36, 0.26, 0.18), 0.25, 0.008, 0.35, true, false],
-	"floor_pharma": [Color(0.9, 0.92, 0.91), Color(0.78, 0.88, 0.84), Color(0.62, 0.68, 0.66), 0.5, 0.015, 0.15, false, false],
-	"floor_school": [Color(0.74, 0.77, 0.72), Color(0.58, 0.66, 0.62), Color(0.48, 0.52, 0.5), 0.5, 0.012, 0.2, false, false],
-	"floor_gym": [Color(0.76, 0.56, 0.35), Color(0.7, 0.5, 0.3), Color(0.5, 0.35, 0.2), 0.14, 0.005, 0.22, true, false],
-	"ceiling": [Color(0.9, 0.9, 0.88), Color(0.87, 0.87, 0.85), Color(0.68, 0.68, 0.67), 1.2, 0.03, 0.95, false, false],
-}
-## Acabado de cada superficie de baldosas: [veteado, relieve de la junta].
-const TILE_FINISH: Dictionary = {
-	"floor_corridor": [0.45, 1.0], "floor_clothes": [0.8, 0.5], "floor_electro": [0.5, 0.4], "floor_toys": [0.3, 0.8],
-	"floor_toilets": [0.3, 1.0], "floor_booth": [0.5, 0.3], "floor_storage": [0.9, 0.3], "floor_food": [0.35, 1.0],
-	"toilets": [0.2, 1.0], "ceiling": [0.5, 0.6], "floor_plaza": [0.7, 0.8], "floor_books": [0.8, 0.5],
-	"floor_sports": [0.4, 0.3], "floor_cafe": [0.8, 0.5], "floor_pharma": [0.25, 1.0],
-	"floor_school": [0.5, 0.5], "floor_gym": [0.7, 0.3],
+	"floor_corridor": [Color(0.97, 0.9, 0.78), Color(0.92, 0.82, 0.69), Color(0.8, 0.67, 0.57), 1.0, 0.03, false, false],
+	"floor_clothes": [Color(0.88, 0.63, 0.43), Color(0.8, 0.54, 0.36), Color(0.58, 0.35, 0.27), 0.26, 0.012, true, false],
+	"floor_electro": [Color(0.56, 0.62, 0.8), Color(0.5, 0.56, 0.75), Color(0.4, 0.45, 0.66), 0.8, 0.02, false, false],
+	"floor_toys": [Color(1.0, 0.93, 0.68), Color(0.52, 0.8, 0.9), Color(0.96, 0.97, 0.92), 0.9, 0.03, false, false],
+	"floor_toilets": [Color(0.95, 0.99, 1.0), Color(0.6, 0.83, 0.88), Color(0.48, 0.7, 0.78), 0.5, 0.02, false, false],
+	"floor_booth": [Color(0.6, 0.72, 0.56), Color(0.55, 0.67, 0.52), Color(0.44, 0.55, 0.44), 0.8, 0.015, false, false],
+	"floor_storage": [Color(0.76, 0.73, 0.78), Color(0.72, 0.69, 0.75), Color(0.57, 0.53, 0.63), 2.0, 0.03, false, false],
+	"floor_food": [Color(1.0, 0.93, 0.8), Color(0.93, 0.5, 0.38), Color(0.78, 0.48, 0.4), 0.7, 0.025, false, false],
+	"toilets": [Color(0.86, 0.98, 0.98), Color(0.73, 0.92, 0.94), Color(0.52, 0.76, 0.82), 0.4, 0.018, false, true],
+	"floor_plaza": [Color(1.0, 0.95, 0.85), Color(0.96, 0.73, 0.6), Color(0.8, 0.56, 0.5), 2.0, 0.04, false, false],
+	"floor_books": [Color(0.7, 0.46, 0.34), Color(0.61, 0.38, 0.3), Color(0.42, 0.25, 0.24), 0.24, 0.012, true, false],
+	"floor_sports": [Color(0.4, 0.72, 0.74), Color(0.36, 0.67, 0.7), Color(0.95, 0.98, 0.95), 2.4, 0.05, false, false],
+	"floor_cafe": [Color(0.8, 0.56, 0.38), Color(0.71, 0.47, 0.32), Color(0.5, 0.3, 0.24), 0.28, 0.012, true, false],
+	"floor_pharma": [Color(0.97, 1.0, 0.98), Color(0.76, 0.94, 0.86), Color(0.6, 0.82, 0.74), 0.6, 0.02, false, false],
+	"floor_school": [Color(0.91, 0.94, 0.85), Color(0.66, 0.84, 0.78), Color(0.52, 0.7, 0.66), 0.8, 0.02, false, false],
+	"floor_gym": [Color(0.98, 0.74, 0.44), Color(0.93, 0.67, 0.38), Color(0.75, 0.46, 0.27), 0.22, 0.01, true, false],
+	"sidewalk": [Color(0.9, 0.86, 0.83), Color(0.85, 0.81, 0.8), Color(0.66, 0.6, 0.64), 1.2, 0.04, false, false],
+	"ceiling": [Color(0.98, 0.96, 0.92), Color(0.95, 0.93, 0.9), Color(0.78, 0.75, 0.78), 1.2, 0.03, false, false],
 }
 ## Caja de colisión de cada mueble (los que no salen aquí se pueden atravesar).
 const SOLIDS: Dictionary = {
@@ -69,8 +80,6 @@ const SOLIDS: Dictionary = {
 var map_root: Node3D
 var geometry: Node3D
 var materials: Dictionary = {}
-var _plaster_normal_texture: NoiseTexture2D
-var _plaster_tint_texture: NoiseTexture2D
 
 
 ## Monta el mapa. Lo define cada generador.
@@ -344,6 +353,26 @@ func _prop(node_name: String, model: String, args: Array, at: Vector3, rot_y: fl
 	_add(map_root.get_node("Furniture"), prop)
 
 
+## Cartel de pared (ver Scenery.poster) que mira hacia `facing`.
+func _poster(node_name: String, drawing: String, color: Color, on_wall: Vector3, facing: Vector3) -> void:
+	_prop(node_name, "poster", [drawing, color], on_wall + facing * (WALL * 0.5 + 0.03), atan2(-facing.x, -facing.z))
+
+
+## Horizonte: colinas y casas de colores alrededor del mapa. `area` es lo que ocupa el edificio, visto desde arriba.
+func _skyline(area: Rect2) -> void:
+	var middle: Vector2 = area.get_center()
+	var reach: Vector2 = area.size * 0.5
+	for i: int in SKYLINE_HOUSES:
+		var angle: float = TAU * (i + 0.5) / SKYLINE_HOUSES
+		var push: float = SKYLINE_NEAR + 9.0 * absf(sin(i * 2.3))
+		var at: Vector2 = middle + Vector2(cos(angle), sin(angle)) * (reach + Vector2.ONE * push)
+		_prop("House%d" % i, "building", [7.0 + 3.0 * absf(sin(i * 1.7)), 1 + (i * 5) % 4, i], Vector3(at.x, 0, at.y), -angle + PI * 0.5)
+	for i: int in SKYLINE_HILLS:
+		var angle: float = TAU * i / SKYLINE_HILLS + 0.2
+		var at: Vector2 = middle + Vector2(cos(angle), sin(angle)) * (reach + Vector2.ONE * SKYLINE_FAR)
+		_prop("Hill%d" % i, "hill", [24.0 + 8.0 * absf(sin(i * 3.1)), 9.0 + 6.0 * absf(cos(i * 1.9))], Vector3(at.x, 0, at.y), -angle + PI * 0.5)
+
+
 func _window(node_name: String, base: Vector3, width: float) -> void:
 	var window := Node3D.new()
 	window.name = node_name
@@ -406,70 +435,25 @@ func _marker(container: String, node_name: String, at: Vector3) -> void:
 
 
 func _mat(key: String) -> Material:
-	if materials.has(key):
-		return materials[key]
-	var material: Material
-	if TILES.has(key):
-		var spec: Array = TILES[key]
-		var tiles := ShaderMaterial.new()
-		tiles.shader = load("res://assets/shaders/tiles.gdshader")
-		var names: Array = ["color_a", "color_b", "grout", "tile_size", "grout_width", "surface_roughness", "planks", "wall"]
-		for i: int in names.size():
-			tiles.set_shader_parameter(names[i], spec[i])
-		var finish: Array = TILE_FINISH.get(key, [0.35, 1.0])
-		tiles.set_shader_parameter("mottling", finish[0])
-		tiles.set_shader_parameter("bevel", finish[1])
-		material = tiles
-	else:
-		var paint := StandardMaterial3D.new()
-		paint.albedo_color = PAINTS.get(key, Color.MAGENTA)
-		paint.roughness = 0.92
-		if PLASTERED.has(key):
-			# Gotelé fino: relieve y un moteado muy leve, pegado al mundo para no necesitar UV.
-			paint.normal_enabled = true
-			paint.normal_texture = _plaster_normal()
-			paint.normal_scale = 0.55
-			paint.albedo_texture = _plaster_tint()
-			paint.uv1_triplanar = true
-			paint.uv1_world_triplanar = true
-			paint.uv1_scale = Vector3.ONE * 0.5
-		material = paint
-	materials[key] = material
+	if not materials.has(key):
+		if WALLS.has(key):
+			materials[key] = _shaded("paint", ["upper", "lower", "stripe", "band_height", "bricks"], WALLS[key])
+		elif TILES.has(key):
+			materials[key] = _shaded("tiles", ["color_a", "color_b", "grout", "tile_size", "grout_width", "planks", "wall"], TILES[key])
+		elif GROUNDS.has(key):
+			materials[key] = _shaded("ground", ["color_a", "color_b", "mark", "grass"], GROUNDS[key])
+		else:
+			materials[key] = _shaded("toon", ["albedo"], [PAINTS.get(key, Color.MAGENTA)])
+	return materials[key]
+
+
+## Material con uno de los sombreadores del juego y sus parámetros, en orden.
+func _shaded(shader: String, parameters: Array, values: Array) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = load("res://assets/shaders/%s.gdshader" % shader)
+	for i: int in parameters.size():
+		material.set_shader_parameter(parameters[i], values[i])
 	return material
-
-
-func _plaster_normal() -> NoiseTexture2D:
-	if _plaster_normal_texture == null:
-		var noise := FastNoiseLite.new()
-		noise.noise_type = FastNoiseLite.TYPE_CELLULAR
-		noise.frequency = 0.09
-		noise.fractal_octaves = 3
-		_plaster_normal_texture = NoiseTexture2D.new()
-		_plaster_normal_texture.noise = noise
-		_plaster_normal_texture.seamless = true
-		_plaster_normal_texture.as_normal_map = true
-		_plaster_normal_texture.bump_strength = 3.0
-		_plaster_normal_texture.width = 256
-		_plaster_normal_texture.height = 256
-	return _plaster_normal_texture
-
-
-func _plaster_tint() -> NoiseTexture2D:
-	if _plaster_tint_texture == null:
-		var noise := FastNoiseLite.new()
-		noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-		noise.frequency = 0.012
-		noise.fractal_octaves = 3
-		var ramp := Gradient.new()
-		ramp.set_color(0, Color(0.9, 0.9, 0.9))
-		ramp.set_color(1, Color(1, 1, 1))
-		_plaster_tint_texture = NoiseTexture2D.new()
-		_plaster_tint_texture.noise = noise
-		_plaster_tint_texture.color_ramp = ramp
-		_plaster_tint_texture.seamless = true
-		_plaster_tint_texture.width = 256
-		_plaster_tint_texture.height = 256
-	return _plaster_tint_texture
 
 
 func _add(parent: Node, child: Node) -> void:

@@ -9,6 +9,13 @@ const MOP_COLORS: Dictionary = {
 	ToolKind.MopState.DIRTY: Color(0.42, 0.33, 0.2),
 }
 const WALK_SWING: float = 0.7
+const HAIR: Color = Color(0.36, 0.2, 0.13)
+const OVERALLS: Color = Color(0.24, 0.32, 0.58)
+const HEAD: Vector3 = Vector3(0, 1.57, 0)
+const HEAD_RADIUS: float = 0.23
+const BODY_RADIUS: float = 0.21
+## El tronco es un barril algo aplastado de delante atrás.
+const BODY_SHAPE: Vector3 = Vector3(1.08, 1.0, 0.86)
 
 
 ## Herramienta con el mango hacia arriba y la cabeza en el origen.
@@ -74,74 +81,106 @@ static func _lost_object(root: Node3D, which: int) -> void:
 					LowPoly.box(root, Vector3(0.027, 0.04, 0.02), Vector3(-0.075 + i * 0.03, 0.09 + side * 0.022, -0.062), LowPoly.mat(Color(0.96, 0.95, 0.88), 0.3))
 
 
-## Persona de 1,8 m mirando hacia -Z, con piernas y brazos que se pueden animar con `walk`.
+## Persona de 1,8 m mirando hacia -Z: cabeza grande, cuerpo de barril y botas gordas, con piernas y
+## brazos que se pueden animar con `walk`.
 ## `headwear` puede ser "cap" (gorra con visera), "beanie" (gorro), "hair" (solo el pelo) o "none" (maniquí liso).
 static func person(shirt: Color, pants: Color, hat: Color, skin: Color = SKIN, headwear: String = "cap") -> Node3D:
 	var root := Node3D.new()
 	root.name = "Model"
 	var shirt_mat: Material = LowPoly.mat(shirt, 0.95)
 	var pants_mat: Material = LowPoly.mat(pants, 0.95)
-	var skin_mat: Material = LowPoly.mat(skin, 0.7)
-	var shoe_mat: Material = LowPoly.mat(Color(0.13, 0.12, 0.13), 0.5)
+	var skin_mat: Material = LowPoly.mat(skin, 0.9)
+	var plain: bool = headwear == "none"
+	var shoe_mat: Material = skin_mat if plain else LowPoly.mat(Color(0.36, 0.22, 0.2), 0.7)
 	for side: int in [-1, 1]:
-		var leg: Node3D = LowPoly.group(root, "LegL" if side < 0 else "LegR", Vector3(side * 0.1, 0.9, 0))
-		LowPoly.capsule(leg, 0.088, 0.46, Vector3(0, -0.2, 0), pants_mat)
-		LowPoly.capsule(leg, 0.075, 0.48, Vector3(0, -0.58, 0), pants_mat)
-		LowPoly.box(leg, Vector3(0.15, 0.1, 0.29), Vector3(0, -0.85, -0.05), shoe_mat, Vector3.ZERO, 0.045)
-		var arm: Node3D = LowPoly.group(root, "ArmL" if side < 0 else "ArmR", Vector3(side * 0.275, 1.4, 0))
-		LowPoly.capsule(arm, 0.068, 0.36, Vector3(side * 0.02, -0.13, 0), shirt_mat)
-		LowPoly.capsule(arm, 0.052, 0.32, Vector3(side * 0.03, -0.4, 0), skin_mat)
-		LowPoly.ball(arm, 0.058, Vector3(side * 0.03, -0.6, 0), skin_mat, Vector3(0.8, 1.15, 1.0))
-	# Tronco: pecho, cintura y cadera redondeados.
-	LowPoly.box(root, Vector3(0.46, 0.4, 0.26), Vector3(0, 1.26, 0), shirt_mat, Vector3.ZERO, 0.11)
-	LowPoly.box(root, Vector3(0.4, 0.34, 0.235), Vector3(0, 1.05, 0), shirt_mat, Vector3.ZERO, 0.1)
-	LowPoly.box(root, Vector3(0.38, 0.24, 0.24), Vector3(0, 0.9, 0), pants_mat, Vector3.ZERO, 0.1)
-	LowPoly.ball(root, 0.085, Vector3(-0.235, 1.4, 0), shirt_mat)
-	LowPoly.ball(root, 0.085, Vector3(0.235, 1.4, 0), shirt_mat)
-	if headwear != "none":
-		LowPoly.box(root, Vector3(0.41, 0.045, 0.25), Vector3(0, 0.99, 0), LowPoly.mat(Color(0.16, 0.13, 0.1), 0.6), Vector3.ZERO, 0.02)
-		LowPoly.box(root, Vector3(0.05, 0.05, 0.02), Vector3(0, 0.99, -0.125), LowPoly.mat(Color(0.7, 0.65, 0.45), 0.3, 0.8))
-	LowPoly.cyl(root, 0.055, 0.1, Vector3(0, 1.48, 0), skin_mat)
-	LowPoly.ball(root, 0.15, Vector3(0, 1.63, 0), skin_mat, Vector3(0.95, 1.12, 1.0))
-	if headwear == "none":
+		var leg: Node3D = LowPoly.group(root, "LegL" if side < 0 else "LegR", Vector3(side * 0.115, 0.78, 0))
+		LowPoly.capsule(leg, 0.095, 0.7, Vector3(0, -0.3, 0), pants_mat)
+		LowPoly.box(leg, Vector3(0.19, 0.17, 0.34), Vector3(0, -0.69, -0.055), shoe_mat, Vector3.ZERO, 0.08)
+		if not plain:
+			LowPoly.box(leg, Vector3(0.2, 0.05, 0.36), Vector3(0, -0.755, -0.055), LowPoly.mat(Color(0.95, 0.9, 0.82)), Vector3.ZERO, 0.02)
+		var arm: Node3D = LowPoly.group(root, "ArmL" if side < 0 else "ArmR", Vector3(side * 0.24, 1.2, 0))
+		LowPoly.capsule(arm, 0.08, 0.3, Vector3(side * 0.035, -0.08, 0), shirt_mat, Vector3(0, 0, side * 0.25))
+		LowPoly.capsule(arm, 0.058, 0.32, Vector3(side * 0.075, -0.28, 0), skin_mat, Vector3(0, 0, side * 0.08))
+		LowPoly.ball(arm, 0.085, Vector3(side * 0.085, -0.45, 0), skin_mat, Vector3(0.8, 1.1, 1.0))
+	LowPoly.capsule(root, BODY_RADIUS, 0.64, Vector3(0, 1.03, 0), shirt_mat).scale = BODY_SHAPE
+	LowPoly.ball(root, 0.215, Vector3(0, 0.83, 0), pants_mat, Vector3(BODY_SHAPE.x, 0.85, BODY_SHAPE.z))
+	LowPoly.cyl(root, 0.09, 0.14, Vector3(0, 1.33, 0), skin_mat)
+	LowPoly.ball(root, HEAD_RADIUS, HEAD, skin_mat, Vector3(1.0, 1.0, 0.95))
+	if plain:
 		return root
-	# Cara: orejas, nariz y ojos con su blanco.
+	LowPoly.cyl(root, 0.216, 0.05, Vector3(0, 0.9, 0), LowPoly.mat(Color(0.3, 0.2, 0.18), 0.6)).scale = BODY_SHAPE
+	_face(root, skin)
+	_headgear(root, hat, headwear)
+	return root
+
+
+## Cara: orejas, ojos grandes con brillo, cejas, nariz redonda, mofletes y sonrisa.
+static func _face(root: Node3D, skin: Color) -> void:
+	var skin_mat: Material = LowPoly.mat(skin.darkened(0.06), 0.9)
+	var dark: Material = LowPoly.mat(Color(0.1, 0.07, 0.12), 0.3)
+	var white: Material = LowPoly.mat(Color(1.0, 1.0, 1.0), 0.5)
 	for side: int in [-1, 1]:
-		LowPoly.ball(root, 0.035, Vector3(side * 0.142, 1.63, 0.0), skin_mat, Vector3(0.5, 1.0, 0.8))
-		LowPoly.ball(root, 0.028, Vector3(side * 0.058, 1.655, -0.128), LowPoly.mat(Color(0.96, 0.96, 0.94), 0.3), Vector3(1.0, 1.0, 0.5))
-		LowPoly.ball(root, 0.014, Vector3(side * 0.058, 1.655, -0.143), LowPoly.mat(Color(0.1, 0.08, 0.07), 0.2))
-		LowPoly.box(root, Vector3(0.05, 0.012, 0.012), Vector3(side * 0.058, 1.695, -0.138), LowPoly.mat(Color(0.25, 0.18, 0.12)), Vector3(0, 0, -side * 0.12), 0.005)
-	LowPoly.ball(root, 0.024, Vector3(0, 1.615, -0.15), skin_mat, Vector3(0.9, 1.0, 1.2))
-	LowPoly.box(root, Vector3(0.06, 0.01, 0.01), Vector3(0, 1.56, -0.135), LowPoly.mat(skin.darkened(0.35)), Vector3.ZERO, 0.004)
-	var hat_mat: Material = LowPoly.mat(hat, 0.9)
+		LowPoly.ball(root, 0.055, HEAD + Vector3(side * 0.225, -0.01, 0.01), skin_mat, Vector3(0.55, 1.0, 0.8))
+		LowPoly.ball(root, 0.062, HEAD + Vector3(side * 0.083, 0.025, -0.188), white, Vector3(0.88, 1.15, 0.5))
+		LowPoly.ball(root, 0.034, HEAD + Vector3(side * 0.075, 0.02, -0.212), dark, Vector3(0.9, 1.2, 0.45))
+		LowPoly.ball(root, 0.011, HEAD + Vector3(side * 0.075 + 0.012, 0.042, -0.226), white)
+		LowPoly.box(root, Vector3(0.085, 0.022, 0.025), HEAD + Vector3(side * 0.09, 0.118, -0.186), LowPoly.mat(HAIR), Vector3(0, 0, -side * 0.14), 0.01)
+	LowPoly.ball(root, 0.042, HEAD + Vector3(0, -0.035, -0.225), skin_mat, Vector3(1.1, 0.95, 1.0))
+	var mouth: Material = LowPoly.mat(Color(0.5, 0.16, 0.2), 0.9)
+	LowPoly.box(root, Vector3(0.09, 0.018, 0.02), HEAD + Vector3(0, -0.108, -0.19), mouth, Vector3(0.3, 0, 0), 0.008)
+
+
+static func _headgear(root: Node3D, color: Color, headwear: String) -> void:
+	var cloth: Material = LowPoly.mat(color, 0.95)
 	if headwear == "beanie":
-		LowPoly.ball(root, 0.158, Vector3(0, 1.69, 0.01), hat_mat, Vector3(1.0, 0.85, 1.05))
-		LowPoly.cyl(root, 0.158, 0.05, Vector3(0, 1.69, 0.01), hat_mat, Vector3.ZERO, 0.155)
-		return root
-	var hair: Material = LowPoly.mat(Color(0.25, 0.18, 0.12), 1.0)
-	LowPoly.ball(root, 0.152, Vector3(0, 1.64, 0.025), hair, Vector3(0.97, 1.05, 0.95))
+		LowPoly.ball(root, 0.242, HEAD + Vector3(0, 0.06, 0.015), cloth, Vector3(1.0, 0.88, 1.0))
+		LowPoly.cyl(root, 0.246, 0.075, HEAD + Vector3(0, 0.1, 0.015), cloth, Vector3.ZERO, 0.236)
+		return
+	# El pelo cubre la nuca y los lados; el flequillo se asoma por la frente.
+	var hair: Material = LowPoly.mat(HAIR, 1.0)
+	LowPoly.ball(root, 0.236, HEAD + Vector3(0, 0.02, 0.045), hair, Vector3(1.02, 1.0, 0.92))
 	if headwear == "hair":
-		LowPoly.ball(root, 0.15, Vector3(0, 1.7, 0.015), hair, Vector3(1.02, 0.78, 1.0))
-	else:
-		LowPoly.ball(root, 0.16, Vector3(0, 1.71, 0.0), hat_mat, Vector3(1.0, 0.72, 1.05))
-		LowPoly.box(root, Vector3(0.22, 0.02, 0.17), Vector3(0, 1.715, -0.2), hat_mat, Vector3(0.12, 0, 0), 0.01)
+		LowPoly.ball(root, 0.232, HEAD + Vector3(0, 0.075, 0.012), hair, Vector3(1.03, 0.78, 1.0))
+		LowPoly.ball(root, 0.09, HEAD + Vector3(0.05, 0.19, -0.12), hair, Vector3(1.5, 0.6, 0.9))
+		return
+	LowPoly.ball(root, 0.246, HEAD + Vector3(0, 0.085, 0.005), cloth, Vector3(1.0, 0.76, 1.0))
+	LowPoly.box(root, Vector3(0.33, 0.035, 0.24), HEAD + Vector3(0, 0.12, -0.28), cloth, Vector3(0.14, 0, 0), 0.017)
+
+
+## Conserje: persona con el peto del uniforme, guantes de goma y un trapo en el bolsillo.
+static func janitor(color: Color, headwear: String = "cap") -> Node3D:
+	var root: Node3D = person(color, OVERALLS, color.darkened(0.3), SKIN, headwear)
+	var denim: Material = LowPoly.mat(OVERALLS, 0.95)
+	var gold: Material = LowPoly.mat(Color(1.0, 0.8, 0.25), 0.4, 0.5)
+	LowPoly.box(root, Vector3(0.28, 0.27, 0.07), Vector3(0, 1.02, -0.155), denim, Vector3.ZERO, 0.03)
+	LowPoly.box(root, Vector3(0.15, 0.1, 0.03), Vector3(0, 1.0, -0.195), LowPoly.mat(OVERALLS.lightened(0.15), 0.95), Vector3.ZERO, 0.012)
+	for side: int in [-1, 1]:
+		LowPoly.box(root, Vector3(0.055, 0.21, 0.03), Vector3(side * 0.11, 1.22, -0.145), denim, Vector3(-0.42, 0, 0), 0.012)
+		LowPoly.box(root, Vector3(0.055, 0.38, 0.03), Vector3(side * 0.1, 1.13, 0.17), denim, Vector3(0.14, 0, side * 0.12), 0.012)
+		LowPoly.ball(root, 0.022, Vector3(side * 0.11, 1.135, -0.19), gold)
+		var arm: Node3D = root.get_node("ArmL" if side < 0 else "ArmR")
+		var glove: Material = LowPoly.mat(Color(1.0, 0.78, 0.2), 0.7)
+		LowPoly.ball(arm, 0.092, Vector3(side * 0.085, -0.45, 0), glove, Vector3(0.82, 1.1, 1.0))
+		LowPoly.cyl(arm, 0.068, 0.07, Vector3(side * 0.08, -0.36, 0), glove, Vector3.ZERO, 0.078)
+	LowPoly.box(root, Vector3(0.12, 0.2, 0.03), Vector3(0.17, 0.78, 0.16), LowPoly.mat(Color(1.0, 0.95, 0.88)), Vector3(0.1, 0, 0.15), 0.012)
 	return root
 
 
 ## Ladrón clásico: jersey de rayas, gorro, antifaz y ojos que brillan en la oscuridad.
 static func thief() -> Node3D:
-	var root: Node3D = person(Color(0.12, 0.12, 0.14), Color(0.1, 0.1, 0.12), Color(0.1, 0.1, 0.12), Color(0.8, 0.65, 0.55), "beanie")
-	var stripe: Material = LowPoly.mat(Color(0.85, 0.85, 0.82), 0.95)
+	var root: Node3D = person(Color(0.95, 0.93, 0.88), Color(0.16, 0.15, 0.2), Color(0.16, 0.15, 0.2), Color(0.86, 0.68, 0.56), "beanie")
+	var dark: Material = LowPoly.mat(Color(0.14, 0.13, 0.17), 0.95)
 	for i: int in 3:
-		var wide: bool = i == 2
-		LowPoly.box(root, Vector3(0.47 if wide else 0.41, 0.07, 0.27 if wide else 0.245), Vector3(0, 0.98 + i * 0.15, 0), stripe, Vector3.ZERO, 0.035)
-	LowPoly.box(root, Vector3(0.3, 0.07, 0.2), Vector3(0, 1.655, -0.06), LowPoly.mat(Color(0.05, 0.05, 0.05)), Vector3.ZERO, 0.03)
-	var eye: Material = LowPoly.glow(Color(1.0, 0.25, 0.15), 3.0)
-	LowPoly.ball(root, 0.026, Vector3(-0.058, 1.655, -0.15), eye)
-	LowPoly.ball(root, 0.026, Vector3(0.058, 1.655, -0.15), eye)
-	var bag: Node3D = LowPoly.group(root, "Bag", Vector3(0, 1.15, 0.3))
-	LowPoly.ball(bag, 0.28, Vector3.ZERO, LowPoly.mat(Color(0.75, 0.68, 0.5), 1.0), Vector3(1, 1.2, 0.8))
-	LowPoly.cyl(bag, 0.07, 0.12, Vector3(0, 0.34, 0), LowPoly.mat(Color(0.75, 0.68, 0.5), 1.0))
+		LowPoly.cyl(root, BODY_RADIUS + 0.004, 0.068, Vector3(0, 0.96 + i * 0.125, 0), dark).scale = BODY_SHAPE
+	LowPoly.cyl(root, HEAD_RADIUS + 0.004, 0.12, HEAD + Vector3(0, 0.025, 0), dark).scale = Vector3(1.0, 1.0, 0.95)
+	var eye: Material = LowPoly.glow(Color(1.0, 0.85, 0.35), 2.2)
+	for side: int in [-1, 1]:
+		LowPoly.ball(root, 0.05, HEAD + Vector3(side * 0.083, 0.027, -0.212), eye, Vector3(1.0, 0.75, 0.5))
+	var bag: Node3D = LowPoly.group(root, "Bag", Vector3(0, 1.1, 0.36))
+	var sack: Material = LowPoly.mat(Color(0.8, 0.62, 0.38), 1.0)
+	LowPoly.ball(bag, 0.3, Vector3.ZERO, sack, Vector3(1, 1.15, 0.85))
+	LowPoly.cyl(bag, 0.06, 0.16, Vector3(0, 0.37, 0), sack, Vector3.ZERO, 0.12)
+	LowPoly.cyl(bag, 0.075, 0.04, Vector3(0, 0.33, 0), LowPoly.mat(Color(0.75, 0.2, 0.2)))
 	bag.visible = false
 	return root
 

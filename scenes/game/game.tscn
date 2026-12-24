@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scenes/game/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scenes/hud/hud.gd" id="3_hud"]
@@ -10,12 +10,10 @@
 [ext_resource type="Script" path="res://scenes/game/systems/haunting.gd" id="sys_haunting"]
 [ext_resource type="Script" path="res://scenes/game/systems/spirits.gd" id="sys_spirits"]
 [ext_resource type="Script" path="res://scenes/game/systems/betrayal.gd" id="sys_betrayal"]
+[ext_resource type="Shader" path="res://assets/shaders/sky.gdshader" id="sky_shader"]
 
-[sub_resource type="ProceduralSkyMaterial" id="SkyMaterial_game"]
-sky_top_color = Color(0.36, 0.55, 0.82, 1)
-sky_horizon_color = Color(0.72, 0.8, 0.88, 1)
-ground_bottom_color = Color(0.3, 0.33, 0.3, 1)
-ground_horizon_color = Color(0.72, 0.8, 0.88, 1)
+[sub_resource type="ShaderMaterial" id="SkyMaterial_game"]
+shader = ExtResource("sky_shader")
 
 [sub_resource type="Sky" id="Sky_game"]
 sky_material = SubResource("SkyMaterial_game")
@@ -24,29 +22,20 @@ sky_material = SubResource("SkyMaterial_game")
 background_mode = 2
 sky = SubResource("Sky_game")
 ambient_light_source = 2
-ambient_light_color = Color(1, 0.97, 0.9, 1)
-ambient_light_energy = 0.3
+ambient_light_color = Color(0.86, 0.87, 1, 1)
+ambient_light_energy = 0.52
 reflected_light_source = 1
-tonemap_mode = 2
-tonemap_exposure = 0.95
-tonemap_white = 4.0
-ssr_enabled = true
-ssr_max_steps = 48
-ssr_fade_in = 0.3
-ssr_fade_out = 1.5
+tonemap_mode = 1
+tonemap_exposure = 1.25
+tonemap_white = 2.5
 ssao_enabled = true
-ssao_radius = 1.2
-ssao_intensity = 2.5
-ssao_power = 1.6
-ssil_enabled = true
-ssil_intensity = 0.6
+ssao_radius = 0.7
+ssao_intensity = 1.6
+ssao_power = 1.5
 glow_enabled = true
-glow_intensity = 0.5
-glow_bloom = 0.04
-glow_hdr_threshold = 1.1
-adjustment_enabled = true
-adjustment_contrast = 1.06
-adjustment_saturation = 1.08
+glow_intensity = 0.6
+glow_bloom = 0.0
+glow_hdr_threshold = 1.0
 
 [sub_resource type="SceneReplicationConfig" id="SceneReplicationConfig_state"]
 properties/0/path = NodePath(".:phase")
@@ -82,6 +71,8 @@ transform = Transform3D(0.819, 0.439, -0.369, 0, 0.643, 0.766, 0.574, -0.627, 0.
 light_color = Color(1, 0.96, 0.88, 1)
 shadow_enabled = true
 directional_shadow_mode = 1
+shadow_bias = 0.03
+shadow_normal_bias = 0.6
 directional_shadow_max_distance = 50.0
 
 [node name="Players" type="Node3D" parent="."]

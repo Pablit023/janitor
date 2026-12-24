@@ -72,10 +72,11 @@ func _ready() -> void:
 	var sun: DirectionalLight3D = load("res://scenes/game/game.tscn").instantiate().get_node("Sun").duplicate()
 	sun.name = "Sun"
 	add_child(sun)
+	add_child(Look.ink_outline())
 	# Un conserje, un guarda y un ladrón posando para la foto de personajes.
 	var cast: Array = [
-		Models.person(Color(0.3, 0.5, 0.75), Color(0.2, 0.25, 0.35), Color(0.3, 0.5, 0.75)),
-		Models.person(Color(0.85, 0.6, 0.25), Color(0.2, 0.25, 0.35), Color(0.85, 0.6, 0.25)),
+		Models.janitor(Color(0.3, 0.62, 0.85)),
+		Models.janitor(Color(0.95, 0.5, 0.25)),
 		Models.thief(),
 	]
 	for i: int in cast.size():
@@ -109,14 +110,7 @@ func _next() -> void:
 	camera.look_at(shot[2])
 	for lamp: Lamp in ($Map as GameMap).lamps():
 		lamp.set_night(night)
-	var environment: Environment = ($WorldEnvironment as WorldEnvironment).environment
-	environment.ambient_light_energy = Game.NIGHT_AMBIENT if night else Game.DAY_AMBIENT
-	environment.ambient_light_color = Color(0.35, 0.4, 0.7) if night else Color(1.0, 0.97, 0.92)
-	var sky: ProceduralSkyMaterial = environment.sky.sky_material as ProceduralSkyMaterial
-	sky.sky_top_color = Game.NIGHT_SKY_TOP if night else Game.DAY_SKY_TOP
-	sky.sky_horizon_color = Game.NIGHT_SKY_HORIZON if night else Game.DAY_SKY_HORIZON
-	sky.ground_horizon_color = sky.sky_horizon_color
-	($Sun as DirectionalLight3D).light_energy = Game.MOON_ENERGY if night else Game.SUN_ENERGY
+	Look.apply(($WorldEnvironment as WorldEnvironment).environment, $Sun, night)
 	for i: int in 4:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
