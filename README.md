@@ -17,7 +17,7 @@ Juego cooperativo "friendslop" para 1 a 4 amigos: de día sois los conserjes de 
 - **Mejoras y gorros:** con el sueldo se compran ocho mejoras que duran la semana. Los gorros se ganan sobreviviendo turnos y se guardan entre partidas.
 - **Voz:** de proximidad siempre; megafonía de día y walkie con batería de noche.
 
-Todavía no hay: Steam (invitaciones y su voz), segunda planta en el centro comercial ni cristales altos con escalera.
+Todavía no hay: segunda planta en el centro comercial ni cristales altos con escalera.
 
 ## Arrancar
 
@@ -29,7 +29,15 @@ Marca "Partida rápida" para fases de 2 minutos en vez de 10.
 
 ### Jugar con amigos
 
-- El anfitrión pulsa **Crear partida**. Los demás escriben la IP del anfitrión y pulsan **Unirse**.
+**Con un código (gratis, sin instalar nada más):**
+
+- El anfitrión pulsa **Crear partida** y sale un código de 5 letras. Los demás lo escriben y pulsan **Unirse**.
+- Hace falta la clave gratuita de [NodeTunnel](https://www.nodetunnel.io/signup) en `clave_nodetunnel.txt`, junto a `project.godot`. No está en este repositorio: va dentro del zip que os paséis. Sin ella el juego funciona igual, pero solo por IP.
+- El servidor está en Estados Unidos, así que se nota algo de retraso, y corta a las 2 horas. La semana se guarda sola: quien la creó pulsa **Seguir la semana** y vuelve al principio del último turno.
+
+**Por IP (misma red o VPN; responde más rápido):**
+
+- El anfitrión pulsa **Crear sin código**. Los demás escriben su IP y pulsan **Unirse**.
 - En la misma red local vale la IP local del anfitrión (por ejemplo `192.168.1.20`).
 - Por internet y gratis, sin tocar el router: todos instaláis [Radmin VPN](https://www.radmin-vpn.com/) (solo Windows), uno crea una red con nombre y contraseña, los demás entran en ella, y os unís con la IP que Radmin le da al anfitrión. [Tailscale](https://tailscale.com/pricing) también vale (gratis hasta 6 personas).
 - Si Windows pregunta por el cortafuegos al crear la partida, hay que permitir el acceso. En redes que Windows marca como públicas, también en esas.

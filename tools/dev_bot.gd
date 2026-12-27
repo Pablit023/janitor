@@ -23,6 +23,11 @@ var _mischief_timer: float = 0.0
 var _summary_time: float = 0.0
 
 
+## Con --talk los bots no paran de hablar, para medir cuánta red gasta la voz.
+var _talks: bool = OS.get_cmdline_user_args().has("--talk")
+var _talk_debt: float = 0.0
+
+
 func _ready() -> void:
 	# Lo que gane un bot no cuenta para los gorros de quien prueba.
 	Settings.save_enabled = false
@@ -33,6 +38,8 @@ func _process(delta: float) -> void:
 	if game == null:
 		return
 	var me: Player = game.local_player()
+	if _talks and me != null:
+		_talk(delta)
 	_log_timer -= delta
 	if _log_timer <= 0.0:
 		_log_timer = 1.0
@@ -66,6 +73,16 @@ func _process(delta: float) -> void:
 		_do_day(game, me)
 	elif game.phase == ShiftRules.Phase.NIGHT:
 		_do_night(game, me)
+
+
+func _talk(delta: float) -> void:
+	_talk_debt += delta
+	while _talk_debt >= Voice.BLOCK_SECONDS:
+		_talk_debt -= Voice.BLOCK_SECONDS
+		var frames := PackedVector2Array()
+		for i: int in Voice.block_frames():
+			frames.append(Vector2.ONE * randf_range(-0.4, 0.4))
+		Voice.send(frames, false)
 
 
 func _do_summary(game: Game, delta: float) -> void:

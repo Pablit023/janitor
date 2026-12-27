@@ -34,3 +34,12 @@ func test_el_salto_es_corto_y_rapido() -> void:
 	var air_time: float = 2.0 * Player.JUMP_VELOCITY / Player.GRAVITY
 	assert_between(height, 0.6, 1.0, "Altura de salto razonable")
 	assert_lt(air_time, 0.65, "No flota en el aire")
+
+
+func test_hacia_donde_mira_sobrevive_al_viaje_por_la_red() -> void:
+	for yaw: float in [0.0, 1.0, -1.0, 3.1, -3.1]:
+		for pitch: float in [-Player.MAX_PITCH, -0.3, 0.0, 0.8, Player.MAX_PITCH]:
+			# Como Vector4 viaja con 32 bits, no con 64.
+			var look: Vector2 = Player.unpack_look(Vector4(0, 0, 0, Player.pack_look(yaw, pitch)).w)
+			assert_almost_eq(angle_difference(look.x, yaw), 0.0, 0.005, "guiño %f" % yaw)
+			assert_almost_eq(look.y, pitch, 0.005, "cabeceo %f" % pitch)

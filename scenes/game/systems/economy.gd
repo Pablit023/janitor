@@ -57,6 +57,7 @@ func close_shift(outcome: ShiftRules.Outcome) -> Dictionary:
 	if summary["finished"] or not survived:
 		lines.append_array(_pocket_lines())
 	_sync_week.rpc(week.to_dict())
+	Network.save_week(week.next_shift(game.rng.randi()) if survived and not summary["finished"] else null)
 	return summary
 
 
@@ -68,6 +69,8 @@ func request_buy(upgrade_id: String) -> void:
 	if not week.buy(upgrade_id):
 		return
 	_sync_week.rpc(week.to_dict())
+	if not game.summary.get("finished", false):
+		Network.save_week(week.next_shift(game.rng.randi()))
 	game.play_everywhere("ching", -4.0)
 
 

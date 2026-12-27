@@ -12,11 +12,12 @@ const HELP_ACTIONS: Array = [
 
 const PANEL_WIDTH: int = 430
 const SIDE_MARGIN: int = 56
-const VERSION_FILE: String = "res://version.txt"
+const CODE_FONT_SIZE: int = 34
 
 var _name_edit: LineEdit
 var _address_edit: LineEdit
 var _host_button: Button
+var _host_ip_button: Button
 var _join_button: Button
 var _quick_check: CheckBox
 var _traitor_check: CheckBox
@@ -29,6 +30,9 @@ var _inside: VBoxContainer
 var _hat_option: OptionButton
 var _player_list: ItemList
 var _start_button: Button
+var _resume_button: Button
+var _code_row: HBoxContainer
+var _code_label: Label
 var _leave_button: Button
 var _status_label: Label
 var _help_label: Label
@@ -114,14 +118,16 @@ func _build_ui() -> void:
 	_hat_option.item_selected.connect(func(index: int) -> void: Settings.set_value("hat", Hats.CATALOG.keys()[index]))
 
 	_host_button = _make_button("Crear partida", _outside, _on_host_pressed, true)
+	_host_ip_button = _make_button("Crear sin código (misma red o VPN)", _outside, _on_host_ip_pressed)
+	_host_ip_button.visible = RoomLink.available()
 
 	_section(_outside, "O ÚNETE A LA DE UN AMIGO")
 	var join_row := HBoxContainer.new()
 	join_row.add_theme_constant_override("separation", 8)
 	_outside.add_child(join_row)
 	_address_edit = LineEdit.new()
-	_address_edit.placeholder_text = "IP del anfitrión"
-	_address_edit.text = "127.0.0.1"
+	_address_edit.placeholder_text = "Código de sala o IP"
+	_address_edit.text_submitted.connect(func(_text: String) -> void: _on_join_pressed())
 	_address_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_address_edit.size_flags_stretch_ratio = 1.6
 	join_row.add_child(_address_edit)
@@ -146,12 +152,14 @@ func _build_ui() -> void:
 	_traitor_check.toggled.connect(func(_on: bool) -> void: _update_settings())
 	_options.add_child(_traitor_check)
 
+	_build_code(_inside)
 	_section(_inside, "JUGADORES EN LA SALA")
 	_player_list = ItemList.new()
 	_player_list.custom_minimum_size = Vector2(0, 124)
 	_inside.add_child(_player_list)
 
 	_start_button = _make_button("Empezar la semana", _inside, _on_start_pressed, true)
+	_resume_button = _make_button("Seguir la semana", _inside, _on_resume_pressed)
 	_leave_button = _make_button("Salir de la sala", _inside, _on_leave_pressed)
 
 	_status_label = Label.new()
@@ -166,6 +174,20 @@ func _build_ui() -> void:
 	_make_button("Salir del juego", extras, func() -> void: get_tree().quit())
 
 	_build_footer()
+
+
+## El código de la sala, bien grande para dictarlo, y un botón para copiarlo.
+func _build_code(parent: Control) -> void:
+	_code_row = HBoxContainer.new()
+	_code_row.add_theme_constant_override("separation", 12)
+	parent.add_child(_code_row)
+	_code_label = Label.new()
+	_code_label.add_theme_font_override("font", UiTheme.bold_font())
+	_code_label.add_theme_font_size_override("font_size", CODE_FONT_SIZE)
+	_code_label.add_theme_color_override("font_color", UiTheme.ACCENT)
+	_code_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_code_row.add_child(_code_label)
+	_make_button("Copiar código", _code_row, _on_copy_pressed)
 
 
 ## De fondo, la plaza en 3D. Sin pantalla (tests y bots) basta un color liso.
@@ -239,7 +261,7 @@ func _build_footer() -> void:
 	_help_label.modulate = Color(1, 1, 1, 0.85)
 	row.add_child(_help_label)
 	var version := Label.new()
-	version.text = "v" + _version()
+	version.text = "v" + Network.game_version()
 	version.size_flags_vertical = Control.SIZE_SHRINK_END
 	version.add_theme_font_size_override("font_size", 13)
 	version.modulate = Color(1, 1, 1, 0.6)
@@ -259,11 +281,6 @@ func _section(parent: Control, text: String) -> void:
 	label.add_theme_font_size_override("font_size", 12)
 	label.modulate = Color(1, 1, 1, 0.55)
 	parent.add_child(label)
-
-
-func _version() -> String:
-	var file: FileAccess = FileAccess.open(VERSION_FILE, FileAccess.READ)
-	return file.get_as_text().strip_edges() if file != null else "?"
 
 
 func _make_button(text: String, parent: Control, callback: Callable, primary: bool = false) -> Button:
@@ -295,6 +312,7 @@ func _refresh() -> void:
 	var online: bool = Network.is_online()
 	var is_host: bool = online and multiplayer.is_server()
 	_host_button.disabled = online
+	_host_ip_button.disabled = online
 	_join_button.disabled = online
 	_name_edit.editable = not online
 	_address_edit.editable = not online
@@ -304,6 +322,13 @@ func _refresh() -> void:
 	_inside.visible = online
 	_start_button.visible = is_host
 	_start_button.disabled = Network.players.is_empty()
+	_code_row.visible = not Network.room_code.is_empty()
+	_code_label.text = Network.room_code
+	var saved: Dictionary = WeekSave.read() if is_host else {}
+	_resume_button.visible = not saved.is_empty()
+	if not saved.is_empty():
+		var week: WorkWeek = saved["week"]
+		_resume_button.text = "Seguir la semana (%s, %d €)" % [week.day_name(), week.money]
 
 	_player_list.clear()
 	var ids: Array = Network.players.keys()
@@ -339,16 +364,44 @@ func _update_settings() -> void:
 	Network.settings["map"] = GameMap.CATALOG.keys()[maxi(_map_option.selected, 0)]
 
 
+## Con código si se puede; si no, por IP.
 func _on_host_pressed() -> void:
+	if not RoomLink.available():
+		_on_host_ip_pressed()
+		return
+	Network.local_name = _name_edit.text
+	_update_settings()
+	Network.host_room()
+
+
+func _on_host_ip_pressed() -> void:
 	Network.local_name = _name_edit.text
 	_update_settings()
 	Network.host(_port)
 	_refresh()
 
 
+func _on_copy_pressed() -> void:
+	DisplayServer.clipboard_set(Network.room_code)
+	_status_label.text = "Código copiado."
+
+
+func _on_resume_pressed() -> void:
+	_update_settings()
+	Network.resume_week()
+
+
 func _on_join_pressed() -> void:
 	Network.local_name = _name_edit.text
-	Network.join(_address_edit.text, _port)
+	var target: String = _address_edit.text.strip_edges()
+	if target.is_empty():
+		_status_label.text = "Escribe el código de sala o la IP de quien ha creado la partida."
+	elif not RoomLink.is_code(target):
+		Network.join(target, _port)
+	elif RoomLink.available():
+		Network.join_room(target)
+	else:
+		_status_label.text = "A esta copia del juego le falta la clave de las salas: pide el zip nuevo o entra por IP."
 	_refresh()
 
 
@@ -382,6 +435,10 @@ func _apply_command_line() -> void:
 			_name_edit.text = arg.trim_prefix("--name=")
 		elif arg.begins_with("--port="):
 			_port = arg.trim_prefix("--port=").to_int()
+		elif arg.begins_with("--relay="):
+			# Un servidor de salas de prueba (tools/relay_sim.py), que admite cualquier clave.
+			RoomLink.relay_override = arg.trim_prefix("--relay=")
+			RoomLink.key_override = "prueba"
 		elif arg == "--quick":
 			_quick_check.button_pressed = true
 		elif arg.begins_with("--map="):
@@ -395,6 +452,8 @@ func _apply_command_line() -> void:
 			get_tree().root.add_child(bot)
 	for arg: String in OS.get_cmdline_user_args():
 		if arg == "--host":
+			_on_host_ip_pressed()
+		elif arg == "--host-room":
 			_on_host_pressed()
 		elif arg.begins_with("--join="):
 			_address_edit.text = arg.trim_prefix("--join=")

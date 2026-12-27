@@ -267,3 +267,16 @@ func test_de_noche_no_se_cogen_bolsas_ni_objetos_perdidos() -> void:
 	assert_null(me.held_pickup)
 	take_delivery(ToolKind.Kind.LOST)
 	assert_eq(me.held_tool, ToolKind.Kind.NONE)
+
+
+func test_la_voz_solo_se_manda_a_quien_puede_oirla() -> void:
+	await quiet_night()
+	var near: Player = add_mate(2, "Cerca", me.global_position + Vector3(5, 0, 0))
+	var far: Player = add_mate(3, "Lejos", me.global_position + Vector3(60, 0, 0))
+	await drawn_frames(1)
+	assert_true(me.voice.reaches(near, false), "hablando, a quien está cerca")
+	assert_false(me.voice.reaches(far, false), "hablando, a quien está lejos no")
+	assert_true(me.voice.reaches(far, true), "por el walkie, a todos")
+	near.is_ghost = true
+	near.global_position = far.global_position
+	assert_true(near.voice.reaches(me, false), "un fantasma se cuela por los walkies esté donde esté")

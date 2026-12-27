@@ -35,12 +35,17 @@ func _process(delta: float) -> void:
 		_update_occlusion()
 
 
+## Si lo que dice este jugador puede llegarle a `listener`. La batería del walkie solo la sabe quien escucha.
+func reaches(listener: Player, on_walkie: bool) -> bool:
+	var route: int = _route(listener, on_walkie, true)
+	if route == VoiceRouting.PROXIMITY:
+		return _near.global_position.distance_to(listener.head_origin()) <= _near.max_distance
+	return route != VoiceRouting.NONE
+
+
 ## Reproduce un trozo de voz en el equipo de `listener`.
 func play(frames: PackedVector2Array, sample_rate: int, on_walkie: bool, listener: Player) -> void:
-	var game: Game = get_tree().current_scene as Game
-	var night: bool = game != null and game.is_night()
-	var route: int = VoiceRouting.route(
-		_player.is_ghost, listener.is_ghost, on_walkie, night, listener.walkie_battery > 0.0, _player.announcing())
+	var route: int = _route(listener, on_walkie, listener.walkie_battery > 0.0)
 	if route & VoiceRouting.PROXIMITY:
 		_push(_near, frames, sample_rate)
 	if route & (VoiceRouting.WALKIE | VoiceRouting.MEGAPHONE):
@@ -49,6 +54,12 @@ func play(frames: PackedVector2Array, sample_rate: int, on_walkie: bool, listene
 		_push(_ghost, frames, sample_rate)
 	if route & VoiceRouting.GHOST_LEAK and randf() > GHOST_LEAK_DROP_CHANCE:
 		_push(_ghost_leak, frames, sample_rate)
+
+
+func _route(listener: Player, on_walkie: bool, listener_has_battery: bool) -> int:
+	var game: Game = get_tree().current_scene as Game
+	var night: bool = game != null and game.is_night()
+	return VoiceRouting.route(_player.is_ghost, listener.is_ghost, on_walkie, night, listener_has_battery, _player.announcing())
 
 
 func _push(speaker: Node, frames: PackedVector2Array, sample_rate: int) -> void:

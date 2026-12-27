@@ -18,7 +18,7 @@ Un juego cooperativo "friendslop" para 1 a 4 amigos en el que de día sois los c
 | | |
 |---|---|
 | Jugadores | 1 a 4, online |
-| Cómo se juntan | Invitación de amigos por Steam (lobby de Steam) |
+| Cómo se juntan | Código de sala gratis con NodeTunnel (ADR 0004), o por IP. Steam queda descartado porque hay que pagar |
 | Vista | 3D en primera persona |
 | Motor | Godot 4 (multijugador con el anfitrión como autoridad) |
 | Estilo visual | Dibujo animado: colores vivos y planos, luz en dos tonos, contorno de tinta y muñecos cabezones; físicas exageradas |

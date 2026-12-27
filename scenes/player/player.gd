@@ -21,6 +21,9 @@ const JUMP_VELOCITY: float = 6.0
 const GRAVITY: float = 22.0
 const MOUSE_SENSITIVITY: float = 0.0025
 const MAX_PITCH: float = 1.45
+## Pasos por vuelta al enviar hacia dónde mira, y parte decimal que ocupa el cabeceo.
+const LOOK_STEPS: float = 2048.0
+const LOOK_PITCH_SHARE: float = 0.99
 ## Probabilidad por segundo de resbalar si corres sobre suelo mojado.
 const SLIP_CHANCE_PER_SECOND: float = 0.9
 const SLIP_SECONDS: float = 1.8
@@ -48,9 +51,20 @@ const HAND_POSES: Dictionary = {
 	ToolKind.Kind.BAG: [Vector3(0.05, -0.15, -0.25), Vector3(0, 0.4, 0)],
 	ToolKind.Kind.LOST: [Vector3(0, 0.38, -0.15), Vector3(0, 0.3, 0)],
 }
+## Los demás jugadores se deslizan hacia lo último que se sabe de ellos en vez de ir a saltos.
+const REMOTE_SMOOTHING: float = 14.0
+## Más lejos que esto no es andar: se aparece allí directamente.
+const REMOTE_SNAP_DISTANCE: float = 3.0
 const COLORS: Array[Color] = [
 	Color(0.85, 0.5, 0.15), Color(0.2, 0.55, 0.8), Color(0.4, 0.7, 0.3), Color(0.75, 0.35, 0.6),
 ]
+
+## Dónde está y hacia dónde mira, junto para gastar poca red: x, y, z y los dos ángulos en `w`.
+var net_pose: Vector4:
+	get:
+		return _pack_pose()
+	set(value):
+		_receive_pose(value)
 
 var held_tool: ToolKind.Kind = ToolKind.Kind.NONE:
 	set(value):
@@ -121,6 +135,8 @@ var _last_position: Vector3 = Vector3.ZERO
 var _airborne: bool = false
 var _pump_dip: float = 0.0
 var _model: Node3D
+var _remote_position: Vector3 = Vector3.INF
+var _remote_look: Vector2 = Vector2.ZERO
 var _original_materials: Dictionary = {}
 var _sfx: AudioStreamPlayer3D
 var _work_loop: AudioStreamPlayer3D
@@ -398,7 +414,43 @@ func _process(delta: float) -> void:
 	if is_local():
 		_animate_view(delta)
 		return
+	_follow_remote(delta)
 	_update_remote_visibility()
+
+
+## Guiño y cabeceo en un solo número: la parte entera es el guiño (en pasos de vuelta) y la decimal, el cabeceo.
+static func pack_look(yaw: float, pitch: float) -> float:
+	return floorf(fposmod(yaw / TAU, 1.0) * LOOK_STEPS) + clampf(inverse_lerp(-MAX_PITCH, MAX_PITCH, pitch), 0.0, 1.0) * LOOK_PITCH_SHARE
+
+
+static func unpack_look(packed: float) -> Vector2:
+	var pitch: float = (packed - floorf(packed)) / LOOK_PITCH_SHARE
+	return Vector2(floorf(packed) / LOOK_STEPS * TAU, lerpf(-MAX_PITCH, MAX_PITCH, clampf(pitch, 0.0, 1.0)))
+
+
+func _pack_pose() -> Vector4:
+	var head: Node3D = get_node_or_null("Head")
+	return Vector4(position.x, position.y, position.z, pack_look(rotation.y, head.rotation.x if head != null else 0.0))
+
+
+func _receive_pose(value: Vector4) -> void:
+	if is_inside_tree() and is_local():
+		return
+	var first: bool = _remote_position == Vector3.INF
+	_remote_position = Vector3(value.x, value.y, value.z)
+	_remote_look = unpack_look(value.w)
+	if first or position.distance_to(_remote_position) > REMOTE_SNAP_DISTANCE:
+		position = _remote_position
+		rotation.y = _remote_look.x
+
+
+func _follow_remote(delta: float) -> void:
+	if _remote_position == Vector3.INF:
+		return
+	var weight: float = 1.0 - exp(-REMOTE_SMOOTHING * delta)
+	position = position.lerp(_remote_position, weight)
+	rotation.y = lerp_angle(rotation.y, _remote_look.x, weight)
+	_head.rotation.x = lerpf(_head.rotation.x, _remote_look.y, weight)
 
 
 func _move_speed(sprinting: bool, game: Game) -> float:

@@ -40,9 +40,14 @@ Cada feature o fix añade su entrada en el mismo PR que lo introduce.
 - Siete gorros que se desbloquean sobreviviendo turnos y se guardan entre partidas.
 - `tools/perf.tscn` para medir carga y rendimiento.
 - ADR 0003 (sistemas de la partida y estado de la semana).
+- Salas con código: se entra escribiendo 5 letras, gratis y sin instalar nada, con NodeTunnel 1.2.0 (ADR 0004). Entrar por IP sigue disponible.
+- La semana se guarda en el disco del anfitrión y se puede seguir otro día desde el principio del último turno (ADR 0005).
+- `tools/relay_sim.py`: servidor de salas de mentira, con los límites del de verdad, para probar sin conexión.
 
 ### Changed
 
+- La voz gasta la mitad: 4 bits por muestra, bloques de 40 ms y solo llega a quien puede oírla. La reparte el anfitrión.
+- Los demás jugadores se mueven suave aunque la conexión vaya a saltos, y su posición gasta menos red.
 - Rediseño completo de los gráficos con un solo estilo, de dibujo animado: luz en dos tonos con sombras de color en vez de brillos y texturas realistas, contorno de tinta (calidad media y alta), paredes con zócalo pintado por zonas, suelos y cielo nuevos, y noche azul y oscura con charcos de luz roja y luna por el lucernario, para que la linterna haga falta.
 - Personajes nuevos (cabeza grande, peto y guantes), coches, estanterías con género distinto en cada tienda, y manchas y roña de los cristales que encogen al limpiarlas.
 - Carteles, relojes, banderines, setos, árboles y casas en el horizonte en los dos mapas.

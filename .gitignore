@@ -12,6 +12,8 @@
 # Secretos y entorno local
 .env
 export_credentials.cfg
+# Clave del servidor de salas (ver README, "Jugar con amigos")
+/clave_nodetunnel.txt
 
 # Sistema / editores
 .DS_Store
