@@ -42,6 +42,9 @@ Cada feature o fix añade su entrada en el mismo PR que lo introduce.
 - ADR 0003 (sistemas de la partida y estado de la semana).
 - Salas con código: se entra escribiendo 5 letras, gratis y sin instalar nada, con NodeTunnel 1.2.0 (ADR 0004). Entrar por IP sigue disponible.
 - La semana se guarda en el disco del anfitrión y se puede seguir otro día desde el principio del último turno (ADR 0005).
+- Segunda planta en el centro comercial: balcón alrededor de la plaza, dos escaleras mecánicas (paradas) y una sala de recreativos. Ladrones, clientes, charcos, avisos y voz distinguen en qué planta están.
+- Puertas con llave en la cafetería, la farmacia, la biblioteca y el laboratorio. La llave es una sola, está en la garita y ocupa la mano; desde dentro se abre sin ella. Los ladrones tienen que forzarlas y las apariciones acaban abriéndolas de un portazo.
+- Escalera de tijera para los ventanales altos: se lleva, se suelta donde haga falta y se sube con el limpiacristales en la mano.
 - `tools/relay_sim.py`: servidor de salas de mentira, con los límites del de verdad, para probar sin conexión.
 
 ### Changed

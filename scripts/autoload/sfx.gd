@@ -7,7 +7,7 @@ const NAMES: Array[String] = [
 	"plunge", "splash", "wet", "dry", "unclog", "slip", "thief_slip", "knock", "flashlight", "flicker",
 	"alarm", "ching", "notice", "ui_click", "task_done", "day_start", "night_start", "win", "lose",
 	"revive", "ghost", "walkie_on", "walkie_off", "zip", "megaphone", "mannequin", "scare", "slime", "shutter",
-	"shutter_bang", "breaker", "accuse", "traitor", "camera", "caught", "elevator_loop", "bell_loop",
+	"shutter_bang", "breaker", "accuse", "traitor", "camera", "caught", "elevator_loop", "bell_loop", "door",
 ]
 const LOOPS: Array[String] = ["scrub_loop", "squeak_loop", "elevator_loop", "bell_loop"]
 const STEPS: Array[String] = ["step1", "step2", "step3", "step4"]

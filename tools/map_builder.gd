@@ -5,6 +5,9 @@ extends Node
 
 const HEIGHT: float = 4.0
 const WALL: float = 0.3
+## Suelo de la segunda planta, para los mapas que la tengan, y grosor del forjado.
+const UPPER: float = 4.2
+const SLAB: float = 0.2
 ## Contenedores que espera GameMap.
 const CONTAINERS: Array[String] = [
 	"DaySpawns", "NightSpawns", "ThiefEntries", "WanderPoints", "Cleanables", "Deliveries", "Tools", "Buckets",
@@ -32,6 +35,7 @@ const WALLS: Dictionary = {
 	"sports": [Color(0.84, 0.97, 0.91), Color(0.1, 0.64, 0.56), Color(1.0, 0.72, 0.2), 1.15, false],
 	"cafe": [Color(0.98, 0.87, 0.71), Color(0.6, 0.35, 0.27), Color(0.98, 0.74, 0.42), 1.15, false],
 	"pharma": [Color(0.94, 1.0, 0.97), Color(0.38, 0.82, 0.62), Color(1.0, 1.0, 1.0), 1.15, false],
+	"arcade": [Color(0.5, 0.42, 0.78), Color(0.27, 0.2, 0.5), Color(1.0, 0.45, 0.75), 1.15, false, UPPER],
 	"classroom": [Color(1.0, 0.95, 0.76), Color(0.44, 0.74, 0.5), Color(1.0, 1.0, 0.95), 1.15, false],
 	"gym": [Color(1.0, 0.89, 0.68), Color(0.95, 0.55, 0.2), Color(1.0, 1.0, 0.95), 1.6, false],
 	"lab": [Color(0.9, 0.97, 1.0), Color(0.34, 0.66, 0.84), Color(1.0, 1.0, 1.0), 1.15, false],
@@ -61,6 +65,7 @@ const TILES: Dictionary = {
 	"floor_sports": [Color(0.4, 0.72, 0.74), Color(0.36, 0.67, 0.7), Color(0.95, 0.98, 0.95), 2.4, 0.05, false, false],
 	"floor_cafe": [Color(0.8, 0.56, 0.38), Color(0.71, 0.47, 0.32), Color(0.5, 0.3, 0.24), 0.28, 0.012, true, false],
 	"floor_pharma": [Color(0.97, 1.0, 0.98), Color(0.76, 0.94, 0.86), Color(0.6, 0.82, 0.74), 0.6, 0.02, false, false],
+	"floor_arcade": [Color(0.36, 0.28, 0.58), Color(0.3, 0.23, 0.5), Color(0.95, 0.5, 0.78), 1.4, 0.03, false, false],
 	"floor_school": [Color(0.91, 0.94, 0.85), Color(0.66, 0.84, 0.78), Color(0.52, 0.7, 0.66), 0.8, 0.02, false, false],
 	"floor_gym": [Color(0.98, 0.74, 0.44), Color(0.93, 0.67, 0.38), Color(0.75, 0.46, 0.27), 0.22, 0.01, true, false],
 	"sidewalk": [Color(0.9, 0.86, 0.83), Color(0.85, 0.81, 0.8), Color(0.66, 0.6, 0.64), 1.2, 0.04, false, false],
@@ -73,7 +78,7 @@ const SOLIDS: Dictionary = {
 	"lamp_post": Vector3(0.3, 4.5, 0.3), "clothes_rack": Vector3(0.6, 1.5, 2.2), "mannequin": Vector3(0.5, 1.8, 0.5),
 	"display_table": Vector3(2.2, 0.9, 1.0), "food_table": Vector3(1.5, 0.8, 1.5), "stall_panel": Vector3(0.08, 2.0, 1.7),
 	"fountain": Vector3(4.6, 0.6, 4.6), "skeleton": Vector3(0.5, 1.8, 0.5), "mascot": Vector3(1.0, 2.0, 0.9),
-	"tree": Vector3(0.6, 3.0, 0.6),
+	"tree": Vector3(0.6, 3.0, 0.6), "arcade": Vector3(0.8, 1.9, 0.8), "air_hockey": Vector3(1.3, 0.85, 2.3),
 	"robot": Vector3(0.9, 2.0, 0.6), "teddy": Vector3(0.9, 1.3, 0.9), "tv_stand": Vector3(2.4, 0.5, 0.5),
 }
 
@@ -137,6 +142,24 @@ func _generate(map_name: String, output: String) -> void:
 func _shutter(tag: String, base: Vector3, outward: Vector3, label: String) -> void:
 	var shutter: Node3D = _station("Shutter" + tag, "shutter", base, atan2(-outward.x, -outward.z))
 	shutter.set("label", label)
+
+
+## Puerta con llave de una sala de 2 m de hueco. `outward` mira al pasillo.
+func _locked_door(tag: String, base: Vector3, outward: Vector3, label: String, color: Color, width: float = 2.0) -> void:
+	var door: Node3D = _station("Door" + tag, "door", base, atan2(-outward.x, -outward.z))
+	door.set("width", width)
+	door.set("height", DOOR_HEIGHT)
+	door.set("label", label)
+	door.set("color", color)
+
+
+## Cristal en lo alto de una pared: de `base` hacia arriba. A partir de `reach` metros del cristal hace falta la escalera.
+func _high_window(node_name: String, base: Vector3, rot_y: float, size: Vector2, reach: float) -> void:
+	_window(node_name, base, size.x)
+	var window: Node3D = map_root.get_node("Cleanables/" + node_name)
+	window.set("window_size", size)
+	window.set("high_from", reach)
+	window.rotation.y = rot_y
 
 
 ## Algo de la carpeta props que se usa con la tecla de coger.
@@ -276,9 +299,10 @@ func _wall(node_name: String, center: Vector3, size: Vector3, normal: Vector3, b
 	var half: Vector3 = size - normal * WALL * 0.5
 	_mesh(body, "Back", -normal * WALL * 0.25, half, back)
 	_mesh(body, "Front", normal * WALL * 0.25, half, front)
-	if center.y - size.y * 0.5 < 0.01:
+	var bottom: float = center.y - size.y * 0.5
+	if bottom < 0.01 or is_equal_approx(bottom, UPPER):
 		var skirting: Vector3 = Vector3(size.x, SKIRTING_HEIGHT, size.z) + normal * 0.04
-		_mesh(body, "Skirting", Vector3(0, SKIRTING_HEIGHT * 0.5 - center.y, 0), skirting, "skirting")
+		_mesh(body, "Skirting", Vector3(0, SKIRTING_HEIGHT * 0.5 - size.y * 0.5, 0), skirting, "skirting")
 
 
 ## Marco oscuro alrededor del hueco de una puerta. along_x: la puerta está en una pared que corre a lo largo de X.
@@ -332,6 +356,57 @@ func _collider(node_name: String, center: Vector3, size: Vector3, layer: int) ->
 	_add(body, shape)
 
 
+## Forjado de la planta de arriba: se pisa por encima y hace de techo por debajo.
+func _slab(node_name: String, x0: float, x1: float, z0: float, z1: float, material: String) -> void:
+	var center := Vector3((x0 + x1) * 0.5, UPPER - SLAB * 0.5, (z0 + z1) * 0.5)
+	_box(node_name, center, Vector3(x1 - x0, SLAB, z1 - z0), "ceiling", 16)
+	_floor(node_name + "Top", x0, x1, z0, z1, material, UPPER + 0.005)
+
+
+## Barandilla de la planta de arriba, a lo largo de X o de Z.
+func _railing(node_name: String, from: Vector3, to: Vector3) -> void:
+	var length: float = from.distance_to(to)
+	var along_z: bool = absf(to.z - from.z) > absf(to.x - from.x)
+	_prop(node_name, "railing", [length], (from + to) * 0.5, PI * 0.5 if along_z else 0.0, Vector3(length, 1.1, 0.12))
+
+
+## Escalera mecánica (parada). Por debajo es una cuña maciza y lisa: así suben andando también clientes
+## y ladrones. `low` es el centro del pie; sube hacia `direction` (±Z) a lo largo de `run` metros.
+func _escalator(node_name: String, low: Vector3, direction: float, run: float, width: float) -> void:
+	var body := StaticBody3D.new()
+	body.name = node_name
+	body.position = low
+	body.rotation.y = 0.0 if direction > 0.0 else PI
+	body.collision_layer = 16
+	body.collision_mask = 0
+	_add(geometry, body)
+	var wedge := ConvexPolygonShape3D.new()
+	var half: float = width * 0.5
+	wedge.points = PackedVector3Array([
+		Vector3(-half, 0, 0), Vector3(half, 0, 0), Vector3(-half, 0, run), Vector3(half, 0, run), Vector3(-half, UPPER, run), Vector3(half, UPPER, run),
+	])
+	var shape := CollisionShape3D.new()
+	shape.shape = wedge
+	_add(body, shape)
+	for side: float in [-1.0, 1.0]:
+		var rail := StaticBody3D.new()
+		rail.name = "%sRail%d" % [node_name, int(side)]
+		rail.collision_layer = 1
+		rail.collision_mask = 0
+		rail.position = low
+		rail.rotation = body.rotation
+		_add(geometry, rail)
+		var fence := ConvexPolygonShape3D.new()
+		var points := PackedVector3Array()
+		for x: float in [side * half - 0.05, side * half + 0.05]:
+			points.append_array([Vector3(x, 0, 0), Vector3(x, 1.0, 0), Vector3(x, UPPER, run), Vector3(x, UPPER + 1.0, run)])
+		fence.points = points
+		var fence_shape := CollisionShape3D.new()
+		fence_shape.shape = fence
+		_add(rail, fence_shape)
+	_prop(node_name + "Model", "escalator", [run, UPPER, width], low, body.rotation.y)
+
+
 func _box(node_name: String, center: Vector3, size: Vector3, material: String, layer: int = 1, solid: bool = true) -> void:
 	if not solid:
 		_mesh(geometry, node_name, center, size, material)
@@ -348,6 +423,7 @@ func _prop(node_name: String, model: String, args: Array, at: Vector3, rot_y: fl
 	prop.set("model", StringName(model))
 	prop.set("args", args)
 	prop.set("solid", solid if solid != Vector3.ZERO else SOLIDS.get(model, Vector3.ZERO))
+	prop.set("floor_y", UPPER if at.y >= UPPER else 0.0)
 	prop.position = at
 	prop.rotation.y = rot_y
 	_add(map_root.get_node("Furniture"), prop)
@@ -437,7 +513,7 @@ func _marker(container: String, node_name: String, at: Vector3) -> void:
 func _mat(key: String) -> Material:
 	if not materials.has(key):
 		if WALLS.has(key):
-			materials[key] = _shaded("paint", ["upper", "lower", "stripe", "band_height", "bricks"], WALLS[key])
+			materials[key] = _shaded("paint", ["upper", "lower", "stripe", "band_height", "bricks", "base"], WALLS[key])
 		elif TILES.has(key):
 			materials[key] = _shaded("tiles", ["color_a", "color_b", "grout", "tile_size", "grout_width", "planks", "wall"], TILES[key])
 		elif GROUNDS.has(key):
@@ -451,7 +527,7 @@ func _mat(key: String) -> Material:
 func _shaded(shader: String, parameters: Array, values: Array) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = load("res://assets/shaders/%s.gdshader" % shader)
-	for i: int in parameters.size():
+	for i: int in values.size():
 		material.set_shader_parameter(parameters[i], values[i])
 	return material
 

@@ -51,7 +51,32 @@ static func tool(kind: ToolKind.Kind, state: int = ToolKind.MopState.DRY) -> Nod
 			LowPoly.cyl(root, 0.042, 0.03, Vector3(0, 0.55, 0), LowPoly.mat(Color(0.9, 0.75, 0.2)))
 		ToolKind.Kind.LOST:
 			_lost_object(root, state)
+		ToolKind.Kind.KEY:
+			var brass: Material = LowPoly.mat(Color(1.0, 0.78, 0.25), 0.4, 0.6)
+			for i: int in 8:
+				var angle: float = TAU * i / 8.0
+				LowPoly.ball(root, 0.035, Vector3(cos(angle) * 0.09, 0.42 + sin(angle) * 0.09, 0), brass)
+			LowPoly.cyl(root, 0.025, 0.3, Vector3(0, 0.18, 0), brass)
+			for y: float in [0.06, 0.13]:
+				LowPoly.box(root, Vector3(0.1, 0.035, 0.03), Vector3(0.06, y, 0), brass)
+			LowPoly.box(root, Vector3(0.12, 0.2, 0.02), Vector3(-0.12, 0.5, 0), LowPoly.mat(Color(0.95, 0.35, 0.4)), Vector3(0, 0, 0.5))
+		ToolKind.Kind.LADDER:
+			_ladder(root)
 	return root
+
+
+## Escalera de tijera abierta, con una tabla arriba para ponerse de pie.
+static func _ladder(root: Node3D) -> void:
+	var rail: Material = LowPoly.mat(Color(1.0, 0.72, 0.25))
+	var tread: Material = LowPoly.mat(Color(0.93, 0.93, 0.96))
+	var top: float = ToolPickup.LADDER_HEIGHT
+	for side: float in [-1.0, 1.0]:
+		for face: float in [-1.0, 1.0]:
+			LowPoly.box(root, Vector3(0.06, top, 0.08), Vector3(side * 0.3, top * 0.5, face * 0.24), rail, Vector3(-face * 0.17, 0, 0))
+	for i: int in 5:
+		var y: float = top * (i + 1) / 6.0
+		LowPoly.box(root, Vector3(0.58, 0.05, 0.12), Vector3(0, y, 0.24 + (0.5 - y / top) * 0.32), tread)
+	LowPoly.box(root, Vector3(0.7, 0.06, 0.5), Vector3(0, top - 0.03, 0), LowPoly.mat(Color(0.95, 0.4, 0.42)))
 
 
 ## Los objetos perdidos, en el orden de ToolKind.LOST_NAMES. Un poco grandes, para que se vean en el suelo.

@@ -57,6 +57,9 @@ static var _blob_texture: GradientTexture2D
 		window_size = value
 		_rebuild()
 
+## Desde qué altura (local) hace falta la escalera. Por defecto, en ningún sitio.
+@export var high_from: float = INF
+
 ## Si toca limpiarla en este turno.
 var active: bool = true
 
@@ -170,20 +173,35 @@ func interaction_hint(player: Player) -> String:
 				return "Fregona sucia: métela en el cubo antes de seguir"
 			return "Mantén %s y frota por toda la superficie (%d%%)" % [Controls.binding_text("use"), percent]
 		Kind.WINDOW:
+			if _only_high_left():
+				return "Lo que queda está muy alto: trae la escalera (%d%%)" % percent
 			return "Mantén %s y pasa el limpiacristales por todo el cristal (%d%%)" % [Controls.binding_text("use"), percent]
 	return "Pulsa %s varias veces para desatascar (%d de %d)" % [Controls.binding_text("use"), TOILET_PUMPS - pumps_left(), TOILET_PUMPS]
 
 
+func needs_ladder() -> bool:
+	return kind == Kind.WINDOW and high_from < window_size.y
+
+
+func _only_high_left() -> bool:
+	if not needs_ladder():
+		return false
+	for i: int in cells.size():
+		if cells[i] > 0 and _cell_positions[i].y < high_from:
+			return false
+	return true
+
+
 ## Solo el anfitrión. Frota alrededor de un punto local durante `seconds`.
-## Devuelve true si con esto queda limpio del todo.
-func scrub(local_point: Vector3, seconds: float) -> bool:
+## Lo alto solo se limpia subido a la escalera. Devuelve true si con esto queda limpio del todo.
+func scrub(local_point: Vector3, seconds: float, on_ladder: bool = false) -> bool:
 	if kind == Kind.TOILET or is_clean():
 		return false
 	var radius: float = BRUSH_RADIUS[kind]
 	var removed: int = ceili(FULL * seconds / CELL_SECONDS[kind])
 	var target: Vector2 = _flatten(local_point)
 	for i: int in cells.size():
-		if cells[i] > 0 and _flatten(_cell_positions[i]).distance_to(target) <= radius:
+		if cells[i] > 0 and (on_ladder or _cell_positions[i].y < high_from) and _flatten(_cell_positions[i]).distance_to(target) <= radius:
 			cells[i] = maxi(cells[i] - removed, 0)
 	return is_clean()
 

@@ -16,6 +16,9 @@ const SIDE_Z: float = 14.0
 const GYM_Z: float = -3.0
 const LAB_Z: float = 1.0
 const GYM_HEIGHT: float = 7.0
+## Ventanal sobre la puerta del gimnasio: solo se llega con la escalera.
+const HIGH_WINDOW_Y: float = 4.4
+const HIGH_WINDOW_HEIGHT: float = 1.6
 const GYM_X: float = -19.5
 const GYM_LAMP_RANGE: float = 17.0
 const HALL_X: float = 4.0
@@ -117,7 +120,9 @@ func _build_outer_walls() -> void:
 	_wall_z("EastStorage", RING_X, -BLOCK_Z, -SIDE_Z, "storage", "exterior")
 	_wall_z("EastLibrary", RING_X, SIDE_Z, BLOCK_Z, "books", "exterior")
 	_entrance("EntranceMain", Vector3(0, 0, -BLOCK_Z), Vector3.FORWARD, HEIGHT)
-	_entrance("EntranceGym", Vector3(-SIDE_X, 0, GYM_DOOR_Z), Vector3.LEFT, GYM_HEIGHT, "gym")
+	_entrance("EntranceGym", Vector3(-SIDE_X, 0, GYM_DOOR_Z), Vector3.LEFT, HIGH_WINDOW_Y, "gym")
+	_wall_z("WestGymOver", -SIDE_X, GYM_DOOR_Z - 2.0, GYM_DOOR_Z + 2.0, "exterior", "gym", HIGH_WINDOW_Y + HIGH_WINDOW_HEIGHT, GYM_HEIGHT)
+	_high_window("GymGlass", Vector3(-SIDE_X, HIGH_WINDOW_Y, GYM_DOOR_Z), PI * 0.5, Vector2(4.0, HIGH_WINDOW_HEIGHT), 0.0)
 	_entrance("EntranceCanteen", Vector3(SIDE_X, 0, CANTEEN_DOOR_Z), Vector3.RIGHT, HEIGHT, "food")
 
 
@@ -448,6 +453,11 @@ func _build_stations() -> void:
 	_shutter("South", Vector3(0, 0, -BLOCK_Z), Vector3.FORWARD, "la entrada principal")
 	_shutter("West", Vector3(-SIDE_X, 0, GYM_DOOR_Z), Vector3.LEFT, "la salida del gimnasio")
 	_shutter("East", Vector3(SIDE_X, 0, CANTEEN_DOOR_Z), Vector3.RIGHT, "la salida del comedor")
+	_locked_door("Library", Vector3(HALL_X + 1.8, 0, RING_Z), Vector3.FORWARD, "la biblioteca", Color(0.46, 0.36, 0.64))
+	_locked_door("Lab", Vector3(RING_X, 0, 5.5), Vector3.LEFT, "el laboratorio", Color(0.34, 0.66, 0.84))
+	_pickup("Tools", "Key", ToolKind.Kind.KEY, Vector3(-4.6, 0.9, -12.2))
+	_prop("KeyTable", "counter", [0.8, 0.6, 0.9, Color(0.4, 0.36, 0.32), Color(0.3, 0.3, 0.32)], Vector3(-4.6, 0, -12.2), 0.0, Vector3(0.8, 0.9, 0.6))
+	_pickup("Tools", "Ladder", ToolKind.Kind.LADDER, Vector3(10.9, 0, -11.2))
 	_station("LightBoard", "light_board", Vector3(-RING_X + 0.2, 0, -16.6), PI * 0.5)
 	_station("CameraConsole", "camera_console", Vector3(-8.0, 0.9, -18.25))
 	_station("Charger", "charger", Vector3(-6.05, 0.9, -18.4))

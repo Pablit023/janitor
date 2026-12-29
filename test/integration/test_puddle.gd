@@ -14,7 +14,8 @@ func test_un_charco_nuevo_no_moja_hasta_que_se_activa() -> void:
 	puddle.activate(Vector3(4, 0, 2), 30.0)
 	assert_true(puddle.is_active())
 	assert_true(puddle.is_wet_at(Vector3(4.5, 0, 2)))
-	assert_true(puddle.is_wet_at(Vector3(4, 1.0, 2)), "La altura no cuenta")
+	assert_true(puddle.is_wet_at(Vector3(4, 0.8, 2)), "Saltando encima también")
+	assert_false(puddle.is_wet_at(Vector3(4, 4.2, 2)), "En la planta de arriba no")
 	assert_false(puddle.is_wet_at(Vector3(4 + Puddle.RADIUS + 0.1, 0, 2)))
 
 

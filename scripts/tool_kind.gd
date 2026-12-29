@@ -1,7 +1,7 @@
 class_name ToolKind
 ## Lo que se puede llevar en la mano: herramientas de conserje, bolsas de basura y objetos perdidos.
 
-enum Kind { NONE, MOP, SQUEEGEE, PLUNGER, BAG, LOST }
+enum Kind { NONE, MOP, SQUEEGEE, PLUNGER, BAG, LOST, KEY, LADDER }
 ## Estado de la fregona: seca (limpia manchas), mojada (recién salida del cubo: limpia manchas
 ## o moja el suelo) o sucia (hay que meterla en el cubo).
 enum MopState { DRY, WET, DIRTY }
@@ -14,6 +14,8 @@ const NAMES: Dictionary = {
 	Kind.PLUNGER: "el desatascador",
 	Kind.BAG: "la bolsa de basura",
 	Kind.LOST: "el objeto perdido",
+	Kind.KEY: "la llave",
+	Kind.LADDER: "la escalera",
 }
 const MOP_STATE_NAMES: Dictionary = {
 	MopState.DRY: "seca",

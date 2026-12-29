@@ -47,9 +47,9 @@ func _process(delta: float) -> void:
 		for puddle: Puddle in game.chores.puddles():
 			if puddle.is_active():
 				puddles += 1
-		print("[bot %s] %s fps=%d fase=%s t=%.0f limpio=%d/%d robos=%d ladrones=%d charcos=%d fantasma=%s herramienta=%s" % [
+		print("[bot %s] %s fps=%d fase=%s t=%.0f limpio=%d/%d robos=%d ladrones=%d cerradas=%d charcos=%d fantasma=%s herramienta=%s" % [
 			Network.local_name, game.economy.week.day_name(), Engine.get_frames_per_second(), ShiftRules.Phase.keys()[game.phase], game.time_left, game.cleaned,
-			game.plan.quota, game.crime.stolen, game.crime.inside, puddles, me.is_ghost if me else "-",
+			game.plan.quota, game.crime.stolen, game.crime.inside, game.map.doors().filter(func(door: Door) -> bool: return door.closed).size(), puddles, me.is_ghost if me else "-",
 			ToolKind.display_name(me.held_tool, me.tool_state) if me else "-"])
 	_shot_timer -= delta
 	if _shot_timer <= 0.0 and DisplayServer.get_name() != "headless":
@@ -107,7 +107,7 @@ func _touch_something(game: Game, me: Player) -> void:
 	var station: Node = game.map.get_node("Stations").get_children().pick_random()
 	if not station is Interactable or me.held_tool != ToolKind.Kind.NONE and game.phase == ShiftRules.Phase.DAY:
 		return
-	me.global_position = (station as Interactable).use_point() * Vector3(1, 0, 1) + Vector3(0, 0.1, 0)
+	me.global_position = game.floor_at((station as Interactable).use_point()) + Vector3(0, 0.1, 0)
 	game.chores.ask("request_interact", [game.get_path_to(station)])
 	game.betrayal.ask("request_mischief", [game.get_path_to(station)])
 	if game.betrayal.voting_open and randf() < 0.2:
@@ -145,7 +145,7 @@ func _deliver(game: Game, me: Player) -> void:
 	for node: Node in game.map.get_node("Stations").get_children():
 		var drop_off: DropOff = node as DropOff
 		if drop_off != null and drop_off.takes == me.held_tool:
-			me.global_position = drop_off.use_point() * Vector3(1, 0, 1) + Vector3(0, 0.1, 0)
+			me.global_position = game.floor_at(drop_off.use_point()) + Vector3(0, 0.1, 0)
 			game.chores.ask("request_interact", [game.get_path_to(drop_off)])
 			return
 
@@ -156,6 +156,7 @@ func _do_night(game: Game, me: Player) -> void:
 		return
 	var slimes: Array[Cleanable] = game.haunting.active_slimes()
 	if _night_trap_done and slimes.is_empty():
+		_lock_up(game, me)
 		return
 	if me.held_tool != ToolKind.Kind.MOP:
 		if me.held_tool != ToolKind.Kind.NONE:
@@ -182,6 +183,33 @@ func _do_night(game: Game, me: Player) -> void:
 		_night_trap_done = true
 
 
+## Coge la llave si está libre, cierra las salas que pueda y la suelta.
+func _lock_up(game: Game, me: Player) -> void:
+	if me.held_tool == ToolKind.Kind.KEY:
+		for door: Door in game.map.doors():
+			if not door.closed:
+				me.global_position = game.floor_at(door.to_global(Vector3(1.6, 0.5, -0.9))) + Vector3(0, 0.1, 0)
+				game.chores.ask("request_interact", [game.get_path_to(door)])
+				return
+		game.chores.ask("request_drop")
+		return
+	var all_closed: bool = game.map.doors().all(func(door: Door) -> bool: return door.closed)
+	for pickup: ToolPickup in get_tree().get_nodes_in_group("tool_pickups"):
+		if me.held_tool == ToolKind.Kind.NONE:
+			if pickup.kind == ToolKind.Kind.KEY and pickup.available and not all_closed:
+				me.global_position = pickup.global_position + Vector3(0, 0.1, 1.0)
+				game.chores.ask("request_pickup", [game.get_path_to(pickup)])
+				return
+		elif pickup.kind == ToolKind.Kind.LADDER and pickup.available:
+			# Se sube con la fregona en la mano y la suelta desde arriba.
+			if pickup.holds(me):
+				game.chores.ask("request_drop")
+			else:
+				me.global_position = pickup.global_position + Vector3(0, 0.1, 1.0)
+				game.chores.ask("request_pickup", [game.get_path_to(pickup)])
+			return
+
+
 func _mop_slime(game: Game, me: Player, slime: Cleanable) -> void:
 	if me.tool_state == ToolKind.MopState.DIRTY:
 		_dunk(game, me)
@@ -198,7 +226,7 @@ func _dunk(game: Game, me: Player) -> void:
 
 func _dirty_for(game: Game, tool: ToolKind.Kind) -> Cleanable:
 	for cleanable: Cleanable in game.chores.dirty_things():
-		if cleanable.accepts(tool):
+		if cleanable.accepts(tool) and not cleanable.needs_ladder():
 			return cleanable
 	return null
 

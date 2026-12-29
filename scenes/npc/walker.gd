@@ -4,11 +4,15 @@ extends CharacterBody3D
 ## en todos los equipos se animan las piernas y suenan los pasos según lo que se mueve.
 
 const REACH_DISTANCE: float = 1.3
+## Si el destino está en otra planta, estar justo encima o debajo no es haber llegado.
+const REACH_HEIGHT: float = 2.0
 const REPATH_SECONDS: float = 0.3
 const STEP_DISTANCE: float = 1.6
 const NORMAL_SPEED: float = 3.0
 ## Más de esto en un fotograma no es andar, es que lo han recolocado.
 const TELEPORT_DISTANCE: float = 2.0
+## A qué distancia se da cuenta de que una puerta cerrada le corta el paso.
+const BARRIER_REACH: float = 1.1
 const GRAVITY: float = 20.0
 
 var game: Game
@@ -20,6 +24,8 @@ var _walk_phase: float = 0.0
 var _step_travel: float = 0.0
 var _last_position: Vector3 = Vector3.ZERO
 var _repath: float = 0.0
+## Hacia dónde anda (horizontal).
+var _heading: Vector3 = Vector3.ZERO
 
 @onready var _agent: NavigationAgent3D = $NavigationAgent3D
 
@@ -88,8 +94,9 @@ func _move_to(destination: Vector3, speed: float, delta: float, reach: float = R
 		_repath = REPATH_SECONDS
 		_agent.target_position = destination
 	var flat: Vector3 = destination - global_position
+	var climb: float = absf(flat.y)
 	flat.y = 0.0
-	if flat.length() < reach:
+	if flat.length() < reach and climb < REACH_HEIGHT:
 		_stop(delta)
 		return true
 	var next: Vector3 = _agent.get_next_path_position()
@@ -98,12 +105,18 @@ func _move_to(destination: Vector3, speed: float, delta: float, reach: float = R
 	if direction.length_squared() < 0.0001:
 		direction = flat
 	direction = direction.normalized()
+	_heading = direction
 	velocity.x = direction.x * speed
 	velocity.z = direction.z * speed
 	_fall(delta)
 	move_and_slide()
 	look_at(global_position + direction, Vector3.UP)
 	return false
+
+
+## La puerta de una sala que tiene cerrada delante, o null.
+func _door_ahead() -> Door:
+	return game.map.barrier_ahead(global_position, _heading, BARRIER_REACH) as Door
 
 
 func _stop(delta: float) -> void:

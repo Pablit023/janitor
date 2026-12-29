@@ -80,7 +80,7 @@ func _update_occlusion() -> void:
 	var listener: Player = Voice.local_player
 	if listener == null:
 		return
-	var query := PhysicsRayQueryParameters3D.create(listener.head_origin(), _player.head_origin(), Layers.WALLS)
+	var query := PhysicsRayQueryParameters3D.create(listener.head_origin(), _player.head_origin(), Layers.WALLS | Layers.FLOOR)
 	var blocked: bool = not _player.get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 	_near.attenuation_filter_cutoff_hz = BLOCKED_CUTOFF if blocked else OPEN_CUTOFF
 	_near.volume_db = BLOCKED_VOLUME if blocked else 0.0

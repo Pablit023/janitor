@@ -64,6 +64,7 @@ func test_los_ladrones_pueden_llegar_a_todo_el_botin() -> void:
 		if path.size() > 0:
 			var end: Vector3 = path[path.size() - 1]
 			var gap: Vector2 = Vector2(end.x - valuable.global_position.x, end.z - valuable.global_position.z)
+			assert_lt(absf(end.y - valuable.global_position.y), Walker.REACH_HEIGHT + 0.3, "El camino acaba en otra planta: %s" % valuable.name)
 			assert_lt(gap.length(), Thief.REACH_DISTANCE + 0.6, "El camino se queda lejos de %s" % valuable.name)
 
 
@@ -94,7 +95,9 @@ func test_se_llega_andando_a_todas_las_tareas_y_puntos_de_paseo_y_todos_tienen_n
 	await wait_frames(3)
 	var spots: Array[Vector3] = map.wander_points()
 	for task: Node3D in map.tasks():
-		spots.append(task.global_position)
+		# A los cristales altos se llega desde el suelo de debajo, con la escalera.
+		var high: bool = task is Cleanable and (task as Cleanable).needs_ladder()
+		spots.append(_ground_below(task.global_position) if high else task.global_position)
 		assert_ne(map.area_at(task.global_position), "", "Sin nombre de sala: %s" % task.name)
 	for i: int in Network.MAX_PLAYERS:
 		spots.append(map.day_spawn(i))
@@ -105,4 +108,10 @@ func test_se_llega_andando_a_todas_las_tareas_y_puntos_de_paseo_y_todos_tienen_n
 		assert_gt(path.size(), 0, "Sin camino hasta %s" % spot)
 		if path.size() > 0:
 			var end: Vector3 = path[path.size() - 1]
+			assert_lt(absf(end.y - spot.y), 1.5, "El camino acaba en otra planta: %s" % spot)
 			assert_lt(Vector2(end.x - spot.x, end.z - spot.z).length(), 1.6, "No se llega a %s" % spot)
+
+
+func _ground_below(spot: Vector3) -> Vector3:
+	var query := PhysicsRayQueryParameters3D.create(spot, spot + Vector3.DOWN * 10.0, Layers.FLOOR)
+	return map.get_world_3d().direct_space_state.intersect_ray(query).get("position", spot)

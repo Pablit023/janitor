@@ -214,11 +214,12 @@ Para probar si la idea es divertida, lo mínimo sería:
 
 Lo de esta sección se eligió durante el desarrollo, no son decisiones cerradas: se puede cambiar todo.
 
-**Falta:** Steam (invitaciones y voz), segunda planta del centro comercial con escaleras mecánicas y ascensor, cristales altos con escalera y puertas con llave (en su lugar hay persianas en las entradas).
+**Falta:** Steam (invitaciones y voz) y el ascensor del centro comercial. La segunda planta tiene escaleras mecánicas, pero no se mueven.
 
 **Ajustes sobre el diseño:**
 
 - Las tareas dependen de los jugadores (8 + 7 por jugador + 2 por día) y la cuota va del 60 % al 80 %. Con una cuota fija del 70 % de 33 tareas, uno o dos jugadores no llegaban.
+- Hay una sola llave y ocupa la mano: cerrar las salas cuesta tiempo de alguien. Desde dentro se abre sin llave para que nadie se quede encerrado, y si cae quien la lleva vuelve a la garita.
 - El lunes no hay nada paranormal, para aprender. El viernes hay cuatro sucesos.
 - Todos los sucesos paranormales se resuelven fregando sus babas. Mientras no se hace, sube un medidor de pánico común; lleno, os despiden.
 - El traidor aparece el 65 % de las noches con 3 o 4 jugadores. Cobra 15 € por sabotaje y 60 € si nadie le descubre; pillarle da 80 € al grupo y acusar a un inocente cuesta 40 €.

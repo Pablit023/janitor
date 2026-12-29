@@ -8,8 +8,9 @@ Juego cooperativo "friendslop" para 1 a 4 amigos: de día sois los conserjes de 
 
 - **Día:** hay que cumplir la cuota (del 60 % de las tareas el lunes al 80 % el viernes; la cantidad depende de cuántos juguéis). Manchas, cristales, espejos, váteres atascados, bolsas de basura al contenedor y objetos perdidos a su caja... o a tu bolsillo. Nada se limpia manteniendo un botón: hay que pasar la herramienta por toda la superficie.
 - **Cubo y fregona:** al terminar una mancha la fregona queda sucia y hay que meterla en el cubo. Sale limpia y mojada, y solo así puede dejar un charco que resbala. Una fregona que no está mojada recoge el agua.
+- **Cristales altos:** hace falta la escalera del cuarto de limpieza. Se deja delante, se coge el limpiacristales y se sube con E.
 - **El jefe** regaña por megafonía y marca encargos urgentes que se pagan aparte. **Los visitantes** ensucian por donde pasan y, si resbalan en un charco, os cuesta dinero.
-- **Antes de cerrar** conviene bajar persianas, elegir qué zona se queda con luz en el cuadro y dejar linternas y walkies en el cargador. La suciedad que quede atrae más problemas.
+- **Antes de cerrar** conviene bajar persianas, cerrar con la llave de la garita las salas que tienen puerta, elegir qué zona se queda con luz en el cuadro y dejar linternas y walkies en el cargador. La suciedad que quede atrae más problemas.
 - **Noche:** entran ladrones y vándalos. Espantadlos con la linterna, dejad charcos para que resbalen y atrapadlos en el suelo. Con 3 robos, despedidos. Desde la garita se ven las cámaras.
 - **Paranormal:** a partir del martes. Cosas que se mueven cuando nadie mira, algo que patrulla, música que nadie ha puesto y apagones. Cada suceso deja unas babas: mientras no las freguéis sube el pánico, y si llega al tope, a la calle.
 - **El traidor:** con 3 o 4 jugadores, algunas noches uno cobra por sabotear a los demás. Se le puede denunciar por votación. Se desactiva en la sala.
@@ -17,7 +18,7 @@ Juego cooperativo "friendslop" para 1 a 4 amigos: de día sois los conserjes de 
 - **Mejoras y gorros:** con el sueldo se compran ocho mejoras que duran la semana. Los gorros se ganan sobreviviendo turnos y se guardan entre partidas.
 - **Voz:** de proximidad siempre; megafonía de día y walkie con batería de noche.
 
-Todavía no hay: segunda planta en el centro comercial ni cristales altos con escalera.
+Todavía no hay: ascensor en el centro comercial ni versión de Steam.
 
 ## Arrancar
 
@@ -60,7 +61,7 @@ Son las teclas de serie; se cambian en **Ajustes > Controles**.
 | WASD | Moverse |
 | Shift | Correr |
 | Espacio | Saltar |
-| E | Coger herramientas y bolsas, arrastrar y soltar el cubo, usar persianas, cuadro, cargador, cámaras y megafonía, atrapar a un ladrón caído |
+| E | Coger herramientas y bolsas, arrastrar y soltar el cubo, subir a la escalera (con algo en la mano), usar persianas, puertas, cuadro, cargador, cámaras y megafonía, atrapar a un ladrón caído |
 | Clic izquierdo (mantener y mover) | Frotar una mancha o un cristal, mojar el suelo o secar un charco |
 | Clic izquierdo (varias veces) | Desatascar un váter. Sobre el cubo: meter la fregona |
 | Clic izquierdo (de fantasma) | Parpadear la luz más cercana |

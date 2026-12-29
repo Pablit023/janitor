@@ -100,11 +100,11 @@ func on_slipped(thief: Thief) -> void:
 	game.sound_at("thief_slip", thief.global_position, 0.0)
 
 
-func on_forcing(shutter: Shutter) -> void:
+func on_forcing(barrier: Barrier) -> void:
 	var now: float = Time.get_ticks_msec() / 1000.0
-	if now >= shutter.alarm_until:
-		shutter.alarm_until = now + ALARM_COOLDOWN
-		game.announce("¡Están forzando la persiana de %s!" % shutter.label)
+	if now >= barrier.alarm_until:
+		barrier.alarm_until = now + ALARM_COOLDOWN
+		game.announce("¡Están forzando %s!" % barrier.full_name())
 
 
 func on_left(thief: Thief, with_loot: bool) -> void:
@@ -129,7 +129,7 @@ func scare_around(world_position: Vector3, radius: float) -> int:
 	var scared: int = 0
 	for thief: Thief in thieves():
 		var offset: Vector3 = thief.global_position - world_position
-		if not thief.is_fleeing() and Vector2(offset.x, offset.z).length() < radius:
+		if not thief.is_fleeing() and absf(offset.y) < Walker.REACH_HEIGHT and Vector2(offset.x, offset.z).length() < radius:
 			thief.flee()
 			scared += 1
 			game.sound_at("zip", thief.global_position, 0.0)

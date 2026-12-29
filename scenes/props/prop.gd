@@ -22,6 +22,8 @@ static var _meshes: Dictionary = {}
 @export var args: Array = []
 ## Tamaño de la caja de colisión, apoyada en el suelo. Cero: se puede atravesar.
 @export var solid: Vector3 = Vector3.ZERO
+## Altura del suelo de su planta, para la sombra.
+@export var floor_y: float = 0.0
 
 
 var _hop: Tween
@@ -34,7 +36,7 @@ func _ready() -> void:
 	var mesh_instance := MeshInstance3D.new()
 	mesh_instance.mesh = _merged_mesh()
 	_add_generated(mesh_instance)
-	if position.y < SHADOW_MAX_LIFT:
+	if position.y - floor_y < SHADOW_MAX_LIFT:
 		_add_shadow(mesh_instance.get_aabb())
 	if solid != Vector3.ZERO:
 		var body := StaticBody3D.new()
@@ -92,7 +94,7 @@ func _add_shadow(bounds: AABB) -> void:
 	shadow.material_override = _get_shadow_material()
 	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var center: Vector3 = bounds.get_center()
-	shadow.position = Vector3(center.x, SHADOW_HEIGHT - position.y, center.z)
+	shadow.position = Vector3(center.x, SHADOW_HEIGHT + floor_y - position.y, center.z)
 	_add_generated(shadow)
 
 

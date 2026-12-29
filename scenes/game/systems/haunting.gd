@@ -162,7 +162,7 @@ func _pick_spot() -> Vector3:
 		if guard == null or guard.global_position.distance_to(spot) >= MIN_DISTANCE:
 			break
 		spot = game.random_spot()
-	return Vector3(spot.x, 0.0, spot.z)
+	return game.floor_at(spot)
 
 
 @rpc("authority", "call_local", "reliable")

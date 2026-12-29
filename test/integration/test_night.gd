@@ -111,7 +111,7 @@ func test_una_persiana_cerrada_entretiene_al_ladron_hasta_que_la_fuerza() -> voi
 	assert_true(thief.forcing)
 	assert_true(thief.can_be_caught())
 	assert_true(shutter.closed)
-	await wait_seconds(Thief.FORCE_SECONDS + 1.0)
+	await wait_seconds(Shutter.FORCE_SECONDS + 1.0)
 	assert_false(shutter.closed, "Al final la levanta")
 	assert_false(thief.forcing)
 
@@ -254,8 +254,8 @@ func test_un_ladron_que_persigue_con_el_botin_no_lo_pierde_en_una_persiana() -> 
 	thief._finish_job()
 	thief._resume_state = thief.state
 	thief.state = Thief.State.CHASING
-	thief.global_position = shutter.use_point() * Vector3(1, 0, 1) if game.map.closed_shutter_near(door, Thief.FORCE_DISTANCE) == null else door
-	thief._check_shutter()
+	thief.global_position = shutter.use_point() * Vector3(1, 0, 1) if game.map.barrier_ahead(door, Vector3.ZERO, Walker.BARRIER_REACH) == null else door
+	thief._check_barrier()
 	if thief.state == Thief.State.FORCING:
 		assert_eq(thief._resume_state, Thief.State.ESCAPING)
 	else:

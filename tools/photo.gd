@@ -2,7 +2,7 @@ extends Node3D
 ## Herramienta de desarrollo: carga el mapa sin partida y guarda capturas desde varios puntos
 ## en user://capturas/. Sirve para revisar el aspecto sin tener que jugar.
 ##   godot --path . res://tools/photo.tscn -- --map=school
-## Con --only=nombre,nombre saca solo esas.
+## Con --only=nombre,nombre saca solo esas, y con --cerrado las puertas con llave salen cerradas.
 
 const SHOTS_MALL: Array = [
 	["pasillo_oeste", Vector3(-20.5, 1.7, -2.6), Vector3(0, 1.3, 0.6), false],
@@ -23,12 +23,21 @@ const SHOTS_MALL: Array = [
 	["cafeteria", Vector3(44.0, 1.7, -5.0), Vector3(43, 0.9, -14), false],
 	["farmacia", Vector3(54.0, 1.7, -5.0), Vector3(54.3, 0.9, -14), false],
 	["exterior_norte", Vector3(18, 2.4, 27), Vector3(30, 3.0, 15), false],
+	["escaleras", Vector3(29.0, 1.7, -2.0), Vector3(24, 2.4, 8.0), false],
+	["balcon", Vector3(26.0, 5.9, 13.4), Vector3(37, 4.8, 0), false],
+	["balcon_fachada", Vector3(34.6, 5.9, -8.6), Vector3(38, 5.6, 0.5), false],
+	["recreativos", Vector3(38.8, 5.9, -2.0), Vector3(50, 5.0, 3.0), false],
+	["recreativos_fondo", Vector3(53.0, 5.9, -5.0), Vector3(42, 5.0, 3.0), false],
+	["noche_balcon", Vector3(26.0, 5.9, 13.4), Vector3(37, 4.8, 0), true],
 	["noche_plaza", Vector3(23.5, 1.7, -3.0), Vector3(32, 2.6, 2.0), true],
 	["noche_pasillo", Vector3(-20.5, 1.7, -2.6), Vector3(0, 1.3, 0.6), true],
 	["juguetero", Vector3(10.0, 1.7, 2.2), Vector3(10.6, 1.2, 5.4), false],
 	["garita_mesa", Vector3(-6.5, 1.9, -11.4), Vector3(-6.8, 0.9, -13.6), false],
 	["entrada_oeste", Vector3(-16, 1.7, -1.8), Vector3(-22, 1.6, 1.4), false],
 	["contenedor", Vector3(-27, 1.9, -4.5), Vector3(-23, 0.8, -7.5), false],
+	["puerta_cafe", Vector3(47.0, 1.7, -0.5), Vector3(44.6, 1.3, -5.0), false],
+	["cristal_alto", Vector3(26.5, 5.9, 9.5), Vector3(30, 6.2, 15), false],
+	["llave", Vector3(-5.2, 1.8, -8.6), Vector3(-2.8, 0.8, -11.0), false],
 	["personajes", Vector3(2.0, 1.4, 0.3), Vector3(2.0, 1.0, 3.0), false],
 ]
 
@@ -45,6 +54,10 @@ const SHOTS_SCHOOL: Array = [
 	["esc_aseos", Vector3(-13.2, 1.7, -4.2), Vector3(-23, 0.9, -11), false],
 	["esc_patio", Vector3(7.2, 1.8, 5.2), Vector3(-3, 1.2, -2.0), false],
 	["esc_conserjeria", Vector3(-5.0, 1.8, -11.2), Vector3(-9, 0.9, -19), false],
+	["esc_puerta_lab", Vector3(9.0, 1.7, 1.5), Vector3(12, 1.3, 5.5), false],
+	["esc_cristal_alto", Vector3(-18.0, 1.7, 5.0), Vector3(-27, 4.0, 8), false],
+	["esc_limpieza", Vector3(7.0, 1.7, -16.0), Vector3(10.6, 0.9, -11.0), false],
+	["esc_llave", Vector3(-7.5, 1.7, -14.5), Vector3(-4.6, 0.9, -12.0), false],
 	["esc_noche", Vector3(-11.2, 1.7, 7.0), Vector3(4, 1.4, 9.0), true],
 ]
 
@@ -69,6 +82,9 @@ func _ready() -> void:
 	var map: GameMap = GameMap.load_map(map_id)
 	map.name = "Map"
 	add_child(map)
+	if OS.get_cmdline_user_args().has("--cerrado"):
+		for door: Door in map.doors():
+			door.set_closed(true, true)
 	var sun: DirectionalLight3D = load("res://scenes/game/game.tscn").instantiate().get_node("Sun").duplicate()
 	sun.name = "Sun"
 	add_child(sun)

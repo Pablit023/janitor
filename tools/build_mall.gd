@@ -11,7 +11,17 @@ const CORRIDOR_Z: float = 4.0
 const PLAZA_X0: float = 22.0
 const PLAZA_X1: float = 38.0
 const PLAZA_X: float = 30.0
-const PLAZA_HEIGHT: float = 7.0
+const PLAZA_HEIGHT: float = 8.2
+## Segunda planta: un balcón en U alrededor de la plaza y los recreativos encima del ala este.
+const BALCONY_X: float = 34.0
+const BALCONY_Z: float = 10.0
+const HIGH_WINDOW_Y: float = 5.0
+const STAIR_X: float = 23.5
+const STAIR_WIDTH: float = 2.6
+const STAIR_START: float = 4.2
+const STAIR_RUN: float = 8.4
+const ARCADE_X1: float = 54.0
+const ARCADE_Z: float = 8.0
 const EAST_X: float = 66.0
 const MID_X: float = (EAST_X - HALF_X) * 0.5
 const PLAZA_LAMP_RANGE: float = 17.0
@@ -30,6 +40,7 @@ func _build() -> void:
 	_build_south_rooms()
 	_build_plaza()
 	_build_east_wing()
+	_build_upper_floor()
 	_build_lamps()
 	_build_stains()
 	_build_markers()
@@ -138,11 +149,13 @@ func _build_decoration() -> void:
 	for side: float in [-1.0, 1.0]:
 		var wall: float = PLAZA_X0 if side < 0 else PLAZA_X1
 		var inward := Vector3(-side, 0, 0)
-		_poster("PlazaPosterA%d" % int(side), "ice_cream", Color(0.4, 0.75, 0.68), Vector3(wall, 2.1, -9.5), inward)
-		_poster("PlazaPosterB%d" % int(side), "sale", Color(0.95, 0.52, 0.45), Vector3(wall, 2.1, 7.0), inward)
-		_prop("PlazaClock%d" % int(side), "clock", [], Vector3(wall, 5.2, 0) + inward * 0.2, side * PI * 0.5)
-	for z: float in [-11.0, 11.0]:
-		_prop("PlazaBunting%d" % int(z), "bunting", [15.4], Vector3(PLAZA_X, 5.9, z))
+		# Al oeste, por encima de las escaleras mecánicas.
+		var lift: float = 5.9 if side < 0 else 2.1
+		_poster("PlazaPosterA%d" % int(side), "ice_cream", Color(0.4, 0.75, 0.68), Vector3(wall, lift, -9.0), inward)
+		_poster("PlazaPosterB%d" % int(side), "sale", Color(0.95, 0.52, 0.45), Vector3(wall, lift, 7.0), inward)
+	_prop("PlazaClock", "clock", [], Vector3(PLAZA_X0 + 0.2, 5.4, 0), -PI * 0.5)
+	for z: float in [-6.0, 6.0]:
+		_prop("PlazaBunting%d" % int(z), "bunting", [15.4], Vector3(PLAZA_X, 7.7, z))
 	for x: float in [-15.0, 0.0, 15.0, 45.0, 59.0]:
 		_prop("CorridorBunting%d" % int(x), "bunting", [7.4], Vector3(x + 1.0, 3.85, 0), PI * 0.5)
 
@@ -299,7 +312,6 @@ func _build_plaza() -> void:
 	_wall_z("PlazaEastNorth", PLAZA_X1, CORRIDOR_Z, HALF_Z, "corridor", "books")
 	# Por encima de los techos bajos, la plaza sigue subiendo.
 	_wall_z("PlazaWestUpper", PLAZA_X0, -HALF_Z, HALF_Z, "exterior", "corridor", HEIGHT, PLAZA_HEIGHT)
-	_wall_z("PlazaEastUpper", PLAZA_X1, -HALF_Z, HALF_Z, "corridor", "exterior", HEIGHT, PLAZA_HEIGHT)
 	for side: float in [-1.0, 1.0]:
 		var tag: String = "PlazaSouth" if side < 0 else "PlazaNorth"
 		var z: float = side * HALF_Z
@@ -307,16 +319,20 @@ func _build_plaza() -> void:
 		var north: String = "corridor" if side < 0 else "exterior"
 		_wall_x(tag + "A", PLAZA_X0, PLAZA_X - 2.0, z, south, north, 0.0, PLAZA_HEIGHT)
 		_wall_x(tag + "B", PLAZA_X + 2.0, PLAZA_X1, z, south, north, 0.0, PLAZA_HEIGHT)
-		_entrance(tag + "Door", Vector3(PLAZA_X, 0, z), Vector3(0, 0, side), PLAZA_HEIGHT)
+		_entrance(tag + "Door", Vector3(PLAZA_X, 0, z), Vector3(0, 0, side), HIGH_WINDOW_Y)
+		# Sobre la puerta, un ventanal que se limpia desde el balcón, con la escalera.
+		_high_window(tag + "Glass", Vector3(PLAZA_X, HIGH_WINDOW_Y, z), 0.0, Vector2(4.0, PLAZA_HEIGHT - HIGH_WINDOW_Y), 1.6)
 		_prop(tag + "PlanterA", "planter", [4.0], Vector3(PLAZA_X - 5.5, 0, side * 13.9), 0.0, Vector3(4.0, 0.6, 1.1))
 		_prop(tag + "PlanterB", "planter", [4.0], Vector3(PLAZA_X + 5.5, 0, side * 13.9), 0.0, Vector3(4.0, 0.6, 1.1))
 		_prop(tag + "Bench", "bench", [], Vector3(PLAZA_X, 0, side * 3.6), 0.0 if side > 0 else PI)
 	# Lucernario: el techo de la plaza deja pasar la luz.
 	_prop("Skylight", "skylight", [9.0, 9.0], Vector3(PLAZA_X, PLAZA_HEIGHT - 0.02, 0))
 	_prop("Fountain", "fountain", [], Vector3(PLAZA_X, 0, 0))
-	for x: float in [PLAZA_X0 + 2.2, PLAZA_X1 - 2.2]:
-		for z: float in [-6.5, 6.5]:
-			_prop("Column%d_%d" % [int(x), int(z)], "column", [PLAZA_HEIGHT], Vector3(x, 0, z), 0.0, Vector3(0.8, PLAZA_HEIGHT, 0.8))
+	# Columnas que sujetan el balcón.
+	for spot: Vector2 in [Vector2(25.5, 10.6), Vector2(25.5, -10.6), Vector2(PLAZA_X1 - 2.2, 6.5), Vector2(PLAZA_X1 - 2.2, -6.5)]:
+		var x: float = spot.x
+		for z: float in [spot.y]:
+			_prop("Column%d_%d" % [int(x), int(z)], "column", [HEIGHT], Vector3(x, 0, z), 0.0, Vector3(0.8, HEIGHT, 0.8))
 			_prop("ColumnPlant%d_%d" % [int(x), int(z)], "plant", [], Vector3(x, 0, z + signf(z) * 1.0))
 	# Quiosco de helados en la mitad sur, con su caja.
 	# La caja sólida mide menos de 2 m de alto a propósito: con más altura, la malla de navegación
@@ -325,11 +341,61 @@ func _build_plaza() -> void:
 	_label("KioskSign", Vector3(PLAZA_X + 3.5, 2.62, -8.56), "HELADOS", Vector3.ZERO, 64)
 	_valuable("KioskRegister", Vector3(PLAZA_X + 3.5, 1.0, -8.95), "Caja del quiosco")
 	_prop("KioskTable", "food_table", [], Vector3(PLAZA_X - 3.5, 0, -9.0), 0.3)
-	_prop("PlazaVending", "vending", [Color(0.32, 0.5, 0.4)], Vector3(PLAZA_X0 + 0.6, 0, 10.5), -PI * 0.5)
 	_prop("PlazaAtm", "atm", [], Vector3(PLAZA_X1 - 0.45, 0, 10.5), PI * 0.5)
-	_prop("PlazaBenchNorthA", "bench", [], Vector3(PLAZA_X - 4.5, 0, 9.5), PI)
-	_prop("PlazaBenchNorthB", "bench", [], Vector3(PLAZA_X + 4.5, 0, 9.5), PI)
-	_prop("PlazaBin", "trash_bin", [], Vector3(PLAZA_X, 0, 9.6))
+	_prop("PlazaBenchNorthA", "bench", [], Vector3(PLAZA_X - 2.4, 0, 8.4), PI)
+	_prop("PlazaBenchNorthB", "bench", [], Vector3(PLAZA_X + 2.4, 0, 8.4), PI)
+	_prop("PlazaBin", "trash_bin", [], Vector3(PLAZA_X, 0, 8.4))
+
+
+## La segunda planta. Se sube por dos escaleras mecánicas pegadas a la pared oeste de la plaza.
+func _build_upper_floor() -> void:
+	var stair_edge: float = STAIR_X + STAIR_WIDTH * 0.5
+	var landing: float = STAIR_START + STAIR_RUN
+	_slab("BalconyEast", BALCONY_X, PLAZA_X1, -BALCONY_Z, BALCONY_Z, "floor_plaza")
+	_railing("RailEast", Vector3(BALCONY_X, UPPER, -BALCONY_Z), Vector3(BALCONY_X, UPPER, BALCONY_Z))
+	for side: float in [-1.0, 1.0]:
+		var tag: String = "South" if side < 0 else "North"
+		_escalator("Escalator" + tag, Vector3(STAIR_X, 0, side * STAIR_START), side, STAIR_RUN, STAIR_WIDTH)
+		_slab("Balcony" + tag, stair_edge, PLAZA_X1, minf(side * BALCONY_Z, side * HALF_Z), maxf(side * BALCONY_Z, side * HALF_Z), "floor_plaza")
+		_slab("Landing" + tag, PLAZA_X0, stair_edge, minf(side * landing, side * HALF_Z), maxf(side * landing, side * HALF_Z), "floor_plaza")
+		_railing("Rail" + tag, Vector3(stair_edge, UPPER, side * BALCONY_Z), Vector3(BALCONY_X, UPPER, side * BALCONY_Z))
+		_railing("RailStair" + tag, Vector3(stair_edge + 0.1, UPPER, side * BALCONY_Z), Vector3(stair_edge + 0.1, UPPER, side * landing))
+		_prop("UpperPlanter" + tag, "planter", [3.0], Vector3(33.0, UPPER, side * 14.2), 0.0, Vector3(3.0, 0.6, 1.1))
+		_prop("UpperBench" + tag, "bench", [], Vector3(36.4, UPPER, side * 14.3), 0.0 if side > 0 else PI)
+	_prop("UpperVending", "vending", [Color(0.32, 0.5, 0.4)], Vector3(26.6, UPPER, 14.4))
+	_prop("UpperBin", "trash_bin", [], Vector3(37.4, UPPER, 9.4))
+
+	# Los recreativos: escaparates al balcón y un hueco de 4 m para entrar.
+	var top: float = UPPER + HEIGHT
+	_slab("ArcadeFloor", PLAZA_X1, ARCADE_X1, -ARCADE_Z, ARCADE_Z, "floor_arcade")
+	_box("ArcadeCeiling", Vector3((PLAZA_X1 + ARCADE_X1) * 0.5, top + 0.1, 0), Vector3(ARCADE_X1 - PLAZA_X1 + WALL, 0.2, ARCADE_Z * 2 + WALL), "ceiling", 0, false)
+	_wall_x("ArcadeSouth", PLAZA_X1, ARCADE_X1, -ARCADE_Z, "exterior", "arcade", UPPER, top)
+	_wall_x("ArcadeNorth", PLAZA_X1, ARCADE_X1, ARCADE_Z, "arcade", "exterior", UPPER, top)
+	_wall_z("ArcadeEast", ARCADE_X1, -ARCADE_Z, ARCADE_Z, "arcade", "exterior", UPPER, top)
+	_wall_z("PlazaEastUpperA", PLAZA_X1, -HALF_Z, -ARCADE_Z, "corridor", "exterior", HEIGHT, top)
+	_wall_z("PlazaEastUpperB", PLAZA_X1, ARCADE_Z, HALF_Z, "corridor", "exterior", HEIGHT, top)
+	_wall_z("ArcadeFrontA", PLAZA_X1, -ARCADE_Z, -6.5, "corridor", "arcade", UPPER, top)
+	_wall_z("ArcadeFrontB", PLAZA_X1, 6.5, ARCADE_Z, "corridor", "arcade", UPPER, top)
+	_wall_z("ArcadeHeader", PLAZA_X1, -6.5, 6.5, "corridor", "arcade", top - 1.0, top)
+	_door_frame("ArcadeFrame", Vector3(PLAZA_X1, UPPER, 0), 4.0, HEIGHT - 1.0, false)
+	for side: float in [-1.0, 1.0]:
+		var pane: String = "ArcadeWindow" + ("South" if side < 0 else "North")
+		_window(pane, Vector3(PLAZA_X1, UPPER, side * 4.25), 4.5)
+		(map_root.get_node("Cleanables/" + pane) as Node3D).rotation.y = PI * 0.5
+	_prop("ArcadeBoard", "sign_board", [6.4, 0.8, Color(0.42, 0.22, 0.6)], Vector3(PLAZA_X1 - 0.19, top - 0.5, 0), PI * 0.5)
+	_label("ArcadeSign", Vector3(PLAZA_X1 - 0.23, top - 0.5, 0), "RECREATIVOS", Vector3(0, -PI * 0.5, 0), 110)
+	var colors: Array = [Color(0.95, 0.4, 0.5), Color(0.3, 0.65, 0.95), Color(1.0, 0.72, 0.25), Color(0.4, 0.8, 0.55), Color(0.7, 0.45, 0.9)]
+	var screens: Array = [Color(0.4, 0.95, 0.9), Color(1.0, 0.6, 0.8), Color(0.6, 0.75, 1.0)]
+	for i: int in 5:
+		_prop("ArcadeNorth%d" % i, "arcade", [colors[i], screens[i % 3]], Vector3(41.0 + i * 1.7, UPPER, 7.3))
+		_prop("ArcadeSouth%d" % i, "arcade", [colors[(i + 2) % 5], screens[(i + 1) % 3]], Vector3(41.0 + i * 1.7, UPPER, -7.3), PI)
+	for i: int in 2:
+		_prop("AirHockey%d" % i, "air_hockey", [], Vector3(43.0 + i * 4.0, UPPER, 0.0))
+	_prop("ArcadeCounter", "counter", [3.0, 1.0, 1.0, Color(0.42, 0.22, 0.6), Color(1.0, 0.8, 0.35)], Vector3(52.0, UPPER, 0.0), PI * 0.5, Vector3(3.0, 1.0, 1.0))
+	_valuable("ArcadeRegister", Vector3(52.0, UPPER + 1.0, 0.0), "Caja de las fichas")
+	_prop("ArcadePrizes", "shelf", [3.6, "toys", 95], Vector3(ARCADE_X1 - 0.5, UPPER, 5.2), PI * 0.5, Vector3(3.6, 1.9, 0.65))
+	_valuable("ArcadeGoods", Vector3(ARCADE_X1 - 0.55, UPPER + 1.92, 5.2), "Consola de premio")
+	_prop("ArcadePlant", "plant", [], Vector3(53.4, UPPER, -7.3))
 
 
 func _build_east_wing() -> void:
@@ -433,6 +499,12 @@ func _build_lamps() -> void:
 			_lamp("LampPlaza%d" % index, Vector3(x, PLAZA_HEIGHT - 0.05, z), false, PLAZA_LAMP_RANGE)
 	# El lucernario es una lámpara más: de noche se apaga como las otras.
 	_lamp("Skylight", Vector3(PLAZA_X, PLAZA_HEIGHT - 0.05, 0), false, PLAZA_LAMP_RANGE, Vector2(9.0, 9.0))
+	# Debajo de los balcones y en los recreativos.
+	for side: float in [-1.0, 1.0]:
+		_lamp("LampUnder%d" % int(side), Vector3(PLAZA_X + 1.0, HEIGHT - 0.05, side * 12.5), false)
+	for x: float in [42.5, 49.5]:
+		_lamp("LampArcade%d" % int(x), Vector3(x, UPPER + HEIGHT - 0.05, 0), false)
+	_lamp("EmergencyArcade", Vector3(39.5, UPPER + HEIGHT - 0.05, 0), true)
 	_lamp("EmergencyPlaza", Vector3(PLAZA_X - 6.0, PLAZA_HEIGHT - 0.05, 0), true, PLAZA_LAMP_RANGE)
 
 
@@ -440,17 +512,19 @@ func _build_stains() -> void:
 	_stains([
 		Vector3(-18, 0, -1.5), Vector3(-12, 0, 2), Vector3(-4, 0, -2), Vector3(3, 0, 1.5), Vector3(10, 0, -1),
 		Vector3(17, 0, 2), Vector3(11.25, 0, -8.4), Vector3(15.75, 0, -12.35), Vector3(20.6, 0, -8.4), Vector3(-13, 0, -8),
-		Vector3(25.5, 0, 5.5), Vector3(34.5, 0, -5.0), Vector3(27.0, 0, -11.0), Vector3(42, 0, 1.5), Vector3(50, 0, -2),
+		Vector3(26.4, 0, 5.5), Vector3(34.0, 0, -5.0), Vector3(28.0, 0, -11.6), Vector3(42, 0, 1.5), Vector3(50, 0, -2),
 		Vector3(57, 0, 2), Vector3(63, 0, -1), Vector3(44, 0, -9),
+		Vector3(30, UPPER, 12), Vector3(36, UPPER, 5), Vector3(29.5, UPPER, -12), Vector3(45, UPPER, 3.8), Vector3(49.6, UPPER, -3.6),
 	])
 	_mirror("MirrorWest", Vector3(-10.24, 1.15, -10.6), PI * 0.5, Vector2(2.6, 1.0))
 	_mirror("MirrorEast", Vector3(EAST_X - 0.24, 1.15, -10.6), PI * 0.5, Vector2(2.6, 1.0))
 	_deliveries([
 		Vector3(-5.3, 0, 0.9), Vector3(16.3, 0, -0.9), Vector3(6.4, 0, -12.6), Vector3(39.4, 0, -5.9),
-		Vector3(54.8, 0, 0.9), Vector3(31.0, 0, 9.0), Vector3(-11.4, 0, -5.9),
+		Vector3(54.8, 0, 0.9), Vector3(31.0, 0, 11.0), Vector3(-11.4, 0, -5.9),
+		Vector3(36.8, UPPER, -8.6), Vector3(40.0, UPPER, 5.6),
 	], [
 		Vector3(-13.6, 0, 7.6), Vector3(1.6, 0, 7.4), Vector3(17.2, 0, 6.6), Vector3(26.0, 0, -4.2),
-		Vector3(46.4, 0, 7.6), Vector3(61.0, 0, 7.6), Vector3(56.2, 0, -6.0),
+		Vector3(46.4, 0, 7.6), Vector3(61.0, 0, 7.6), Vector3(56.2, 0, -6.0), Vector3(47.0, UPPER, -5.4),
 	])
 
 
@@ -465,9 +539,10 @@ func _build_markers() -> void:
 	_wander_points([
 		Vector3(-18, 0, 1.8), Vector3(-12.5, 0, -2), Vector3(-3, 0, 2), Vector3(2, 0, -2), Vector3(8, 0, 1.6), Vector3(17.5, 0, -1.6),
 		Vector3(-15.5, 0, 8), Vector3(-1, 0, 7.8), Vector3(14.5, 0, 7.2), Vector3(7, 0, -8.4), Vector3(20.6, 0, -8.4), Vector3(15.75, 0, -12.2),
-		Vector3(25.5, 0, 5.5), Vector3(34.5, 0, -5), Vector3(30, 0, 12), Vector3(26.8, 0, -11.4), Vector3(35, 0, 7.8), Vector3(25.5, 0, -3),
+		Vector3(26.8, 0, 5.5), Vector3(34, 0, -5), Vector3(30, 0, 12), Vector3(26.8, 0, -11.4), Vector3(35, 0, 7.8), Vector3(25.5, 0, -3),
 		Vector3(42, 0, 1.6), Vector3(47, 0, -1.8), Vector3(57, 0, 2), Vector3(63, 0, -1), Vector3(44, 0, 7.2), Vector3(59.5, 0, 7.6),
 		Vector3(44, 0, -8.6), Vector3(54, 0, -7.6), Vector3(-14, 0, -8), Vector3(62, 0, -8),
+		Vector3(29.5, UPPER, 12), Vector3(36, UPPER, 5), Vector3(36, UPPER, -4), Vector3(29.5, UPPER, -12), Vector3(45, UPPER, 3.6), Vector3(49.5, UPPER, -4),
 	])
 
 
@@ -477,6 +552,11 @@ func _build_stations() -> void:
 	_shutter("East", Vector3(EAST_X, 0, 0), Vector3.RIGHT, "la entrada este")
 	_shutter("North", Vector3(PLAZA_X, 0, HALF_Z), Vector3.BACK, "la puerta norte de la plaza")
 	_shutter("South", Vector3(PLAZA_X, 0, -HALF_Z), Vector3.FORWARD, "la puerta sur de la plaza")
+	_locked_door("Cafe", Vector3(44, 0, -CORRIDOR_Z), Vector3.BACK, "la cafetería", Color(0.72, 0.42, 0.3))
+	_locked_door("Pharma", Vector3(54, 0, -CORRIDOR_Z), Vector3.BACK, "la farmacia", Color(0.36, 0.72, 0.55))
+	_pickup("Tools", "Key", ToolKind.Kind.KEY, Vector3(-3.7, 0.9, -10.6))
+	_prop("KeyTable", "counter", [0.8, 0.6, 0.9, Color(0.4, 0.36, 0.32), Color(0.3, 0.3, 0.32)], Vector3(-3.7, 0, -10.6), 0.0, Vector3(0.8, 0.9, 0.6))
+	_pickup("Tools", "Ladder", ToolKind.Kind.LADDER, Vector3(-1.9, 0, -10.6))
 	_station("LightBoard", "light_board", Vector3(-9.8, 0, -10.6), PI * 0.5)
 	_station("CameraConsole", "camera_console", Vector3(-6.5, 0.9, -13.25))
 	_station("Charger", "charger", Vector3(-4.55, 0.9, -13.4))
@@ -486,7 +566,7 @@ func _build_stations() -> void:
 	_drop_off("DumpsterNorth", ToolKind.Kind.BAG, Vector3(PLAZA_X - 5.5, 0, HALF_Z + 1.0))
 	_drop_off("DumpsterEast", ToolKind.Kind.BAG, Vector3(EAST_X + 1.0, 0, 6.0), PI * 0.5)
 	_security_camera("Camera1", Vector3(-21.3, 3.5, 3.4), Vector3(-8, 0.4, -1.5))
-	_security_camera("Camera2", Vector3(37.4, 5.4, 14.0), Vector3(28, 0.2, -2))
+	_security_camera("Camera2", Vector3(PLAZA_X0 + 0.7, 7.2, 0), Vector3(33, 1.5, 0))
 	_security_camera("Camera3", Vector3(65.3, 3.5, -3.4), Vector3(52, 0.4, 1.5))
 	_security_camera("Camera4", Vector3(21.3, 3.5, 3.4), Vector3(8, 0.4, -4))
 	_security_camera("Camera5", Vector3(-2.4, 3.5, -3.4), Vector3(-1, 0.4, 9))
@@ -516,6 +596,11 @@ func _name_places() -> void:
 		"en la cafetería": Rect2(PLAZA_X1, -HALF_Z, 12, depth),
 		"en la farmacia": Rect2(50, -HALF_Z, 8, depth),
 		"en los aseos del este": Rect2(58, -HALF_Z, 8, depth),
+	})
+	map_root.set("upper_from", UPPER - 0.5)
+	map_root.set("upper_areas", {
+		"en los recreativos": Rect2(PLAZA_X1, -ARCADE_Z, ARCADE_X1 - PLAZA_X1, ARCADE_Z * 2),
+		"en el balcón de la plaza": Rect2(PLAZA_X0, -HALF_Z - WALL, PLAZA_X1 - PLAZA_X0, (HALF_Z + WALL) * 2),
 	})
 	map_root.set("wings", {
 		"ala oeste": Rect2(-HALF_X, -HALF_Z, HALF_X * 2, HALF_Z * 2),

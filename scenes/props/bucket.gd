@@ -40,7 +40,7 @@ func _process(_delta: float) -> void:
 	if carrier == null:
 		return
 	global_position = carrier.global_position + carrier.global_basis * DRAG_OFFSET
-	global_position.y = 0.0
+	global_position = game.floor_at(global_position)
 	rotation.y = carrier.rotation.y
 
 

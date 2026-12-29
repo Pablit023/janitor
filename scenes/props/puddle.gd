@@ -4,6 +4,8 @@ extends Area3D
 ## Lo crea una fregona mojada y lo quita una fregona que no esté mojada; si no, se seca solo.
 
 const RADIUS: float = 1.3
+## Más arriba o más abajo que esto es otra planta.
+const REACH_HEIGHT: float = 1.0
 const LIFETIME: float = 120.0
 const FADE_SECONDS: float = 10.0
 const BASE_ALPHA: float = 0.42
@@ -52,8 +54,7 @@ func is_wet_at(world_position: Vector3) -> bool:
 	if not is_active():
 		return false
 	var offset: Vector3 = world_position - global_position
-	offset.y = 0.0
-	return offset.length() < RADIUS
+	return absf(offset.y) < REACH_HEIGHT and Vector2(offset.x, offset.z).length() < RADIUS
 
 
 func can_dry(tool: ToolKind.Kind, mop_state: int) -> bool:

@@ -35,7 +35,7 @@ const WALKIE_SECONDS: float = 90.0
 ## Segundos de linterna encendida con la batería llena.
 const FLASHLIGHT_SECONDS: float = 260.0
 const FLASHLIGHT_LOW: float = 0.15
-## Con una bolsa de basura a cuestas se anda más despacio.
+## Con una bolsa de basura o la escalera a cuestas se anda más despacio.
 const HEAVY_FACTOR: float = 0.72
 ## Metros entre un paso y el siguiente.
 const STEP_DISTANCE: float = 1.7
@@ -50,11 +50,15 @@ const HAND_POSES: Dictionary = {
 	ToolKind.Kind.PLUNGER: [Vector3(0, -0.45, -0.5), Vector3(0.5, 0, 0)],
 	ToolKind.Kind.BAG: [Vector3(0.05, -0.15, -0.25), Vector3(0, 0.4, 0)],
 	ToolKind.Kind.LOST: [Vector3(0, 0.38, -0.15), Vector3(0, 0.3, 0)],
+	ToolKind.Kind.KEY: [Vector3(0, 0.1, -0.1), Vector3(0, 0.5, 0)],
+	ToolKind.Kind.LADDER: [Vector3(0.1, 0.1, 0.5), Vector3(-1.45, 0, 0)],
 }
 ## Los demás jugadores se deslizan hacia lo último que se sabe de ellos en vez de ir a saltos.
 const REMOTE_SMOOTHING: float = 14.0
 ## Más lejos que esto no es andar: se aparece allí directamente.
 const REMOTE_SNAP_DISTANCE: float = 3.0
+## Separación del suelo con la que otro jugador se da por apoyado.
+const REMOTE_GROUND_GAP: float = 0.2
 const COLORS: Array[Color] = [
 	Color(0.85, 0.5, 0.15), Color(0.2, 0.55, 0.8), Color(0.4, 0.7, 0.3), Color(0.75, 0.35, 0.6),
 ]
@@ -459,7 +463,7 @@ func _move_speed(sprinting: bool, game: Game) -> float:
 	var speed: float = SPRINT_SPEED if sprinting else WALK_SPEED
 	if sprinting and game != null and game.has_upgrade(Upgrades.SNEAKERS):
 		speed *= Upgrades.SPRINT_FACTOR
-	return speed * HEAVY_FACTOR if held_tool == ToolKind.Kind.BAG else speed
+	return speed * HEAVY_FACTOR if held_tool == ToolKind.Kind.BAG or held_tool == ToolKind.Kind.LADDER else speed
 
 
 func _slip_factor(game: Game) -> float:
@@ -498,7 +502,7 @@ func aimed_floor_point() -> Vector3:
 	var body: CollisionObject3D = _ray.get_collider() as CollisionObject3D
 	if body == null or body.collision_layer & Layers.FLOOR == 0:
 		return Vector3.INF
-	return _ray.get_collision_point()
+	return _ray.get_collision_point() if _ray.get_collision_normal().y > Game.FLAT_NORMAL else Vector3.INF
 
 
 func can_wet_floor() -> bool:
@@ -649,7 +653,7 @@ func _animate(delta: float) -> void:
 	if flat > 2.0:
 		# Teletransporte: no es andar.
 		flat = 0.0
-	var grounded: bool = is_on_floor() if is_local() else global_position.y < 0.2
+	var grounded: bool = is_on_floor() if is_local() else _remote_grounded()
 	var speed: float = flat / maxf(delta, 0.0001)
 	_walk_phase += flat * 3.4
 	Models.walk(_model, _walk_phase, clampf(speed / WALK_SPEED, 0.0, 1.0) if grounded and not is_ghost else 0.0)
@@ -670,6 +674,11 @@ func _animate(delta: float) -> void:
 	elif not _airborne and not grounded and moved.y > 0.0:
 		_play("jump", -6.0)
 	_airborne = not grounded
+
+
+func _remote_grounded() -> bool:
+	var game: Game = _game()
+	return game == null or global_position.y - game.floor_at(global_position).y < REMOTE_GROUND_GAP
 
 
 ## Cámara y mano en primera persona: cabeceo al andar, inclinación al resbalar y vaivén al frotar.

@@ -22,9 +22,6 @@ const KNOCK_DISTANCE: float = 1.2
 const CHASE_COOLDOWN: float = 6.0
 ## Segundos en el suelo tras resbalar en suelo mojado; al levantarse huye.
 const FALLEN_SECONDS: float = 5.0
-## Segundos que tarda en levantar una persiana cerrada, y a qué distancia se pone a ello.
-const FORCE_SECONDS: float = 9.0
-const FORCE_DISTANCE: float = 1.1
 const FORCE_NOISE_EVERY: float = 1.6
 
 var carrying: bool = false:
@@ -42,9 +39,12 @@ var vandal: bool = false
 
 var state: State = State.TO_TARGET
 var _target: Valuable = null
+## El suelo delante del botín: en una estantería alta, el punto exacto cae cerca de la planta de arriba.
+var _target_spot: Vector3
 var _vandal_spot: Vector3
 var _jobs_left: int = 0
 var _exit_point: Vector3
+var _barrier: Barrier = null
 var _chase_player: Player = null
 var _timer: float = 0.0
 var _noise_timer: float = 0.0
@@ -92,7 +92,7 @@ func _physics_process(delta: float) -> void:
 	if state != State.FALLEN and game.is_wet_at(global_position) and state != State.FLEEING:
 		_slip()
 	if state != State.FALLEN and state != State.FORCING:
-		_check_shutter()
+		_check_barrier()
 
 	match state:
 		State.FALLEN:
@@ -191,7 +191,7 @@ func _pick_goal() -> bool:
 
 
 func _goal() -> Vector3:
-	return _vandal_spot if vandal else _target.global_position
+	return _vandal_spot if vandal else _target_spot
 
 
 func _finish_job() -> void:
@@ -207,10 +207,14 @@ func _finish_job() -> void:
 	state = State.TO_TARGET if _jobs_left > 0 else State.ESCAPING
 
 
-func _check_shutter() -> void:
-	var shutter: Shutter = game.map.closed_shutter_near(global_position, FORCE_DISTANCE)
-	if shutter == null:
+func _check_barrier() -> void:
+	var barrier: Barrier = game.map.barrier_ahead(global_position, _heading, BARRIER_REACH)
+	if barrier == null:
 		return
+	if barrier.opens_from(global_position):
+		barrier.set_closed.rpc(false)
+		return
+	_barrier = barrier
 	# Si estaba persiguiendo a alguien, ya tiene apuntado a qué volver (puede llevar el botín encima).
 	if state != State.CHASING:
 		_resume_state = State.TO_TARGET if state == State.GRABBING else state
@@ -218,22 +222,21 @@ func _check_shutter() -> void:
 	velocity = Vector3.ZERO
 	state = State.FORCING
 	forcing = true
-	_timer = FORCE_SECONDS
+	_timer = barrier.force_seconds()
 	_noise_timer = 0.0
-	game.crime.on_forcing(shutter)
+	game.crime.on_forcing(barrier)
 
 
 func _force(delta: float) -> void:
-	var shutter: Shutter = game.map.closed_shutter_near(global_position, FORCE_DISTANCE + 0.5)
 	_timer -= delta
 	_noise_timer -= delta
-	if shutter != null and _timer > 0.0:
+	if _barrier.closed and _timer > 0.0:
 		if _noise_timer <= 0.0:
 			_noise_timer = FORCE_NOISE_EVERY
 			game.sound_at("shutter_bang", global_position + Vector3.UP, 4.0)
 		return
-	if shutter != null:
-		shutter.set_closed.rpc(false)
+	if _barrier.closed:
+		_barrier.set_closed.rpc(false)
 	forcing = false
 	state = _resume_state
 	_repath = 0.0
@@ -263,6 +266,7 @@ func _set_target(target: Valuable) -> void:
 	_target = target
 	if _target != null:
 		_target.claimed_by = self
+		_target_spot = game.floor_at(_target.global_position)
 
 
 func _release_target() -> void:

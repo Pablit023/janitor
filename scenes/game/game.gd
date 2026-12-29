@@ -3,6 +3,10 @@ extends Node3D
 ## Partida: carga el mapa, lleva el turno (día, noche, resumen) y coordina los sistemas que cuelgan de ella
 ## (ver scenes/game/systems/). Todo lo que cambia el estado del juego lo decide el anfitrión.
 
+## Para buscar el suelo: cuánto se sube antes de mirar hacia abajo y hasta dónde se mira.
+const FLOOR_PROBE_UP: float = 0.6
+const FLOOR_PROBE_DOWN: float = 12.0
+const FLAT_NORMAL: float = 0.95
 const PLAYER_SCENE: PackedScene = preload("res://scenes/player/player.tscn")
 ## Jugando solo hace falta más margen para volver de entre los muertos.
 const SOLO_DOWN_GRACE: float = 45.0
@@ -175,8 +179,25 @@ func closest_visible_guard(from: Vector3, radius: float) -> Player:
 	return best
 
 
+## El suelo que hay justo debajo de ese punto (con dos plantas, el que toque).
+func floor_at(world_position: Vector3) -> Vector3:
+	var hit: Dictionary = _floor_hit(world_position)
+	return hit["position"] if not hit.is_empty() else Vector3(world_position.x, 0.0, world_position.z)
+
+
+## En una rampa no se puede dejar ni un charco ni una mancha: quedarían flotando.
+func is_flat_at(world_position: Vector3) -> bool:
+	var hit: Dictionary = _floor_hit(world_position)
+	return hit.is_empty() or (hit["normal"] as Vector3).y > FLAT_NORMAL
+
+
+func _floor_hit(world_position: Vector3) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(world_position + Vector3.UP * FLOOR_PROBE_UP, world_position + Vector3.DOWN * FLOOR_PROBE_DOWN, Layers.FLOOR)
+	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
 func line_of_sight(from: Vector3, to: Vector3) -> bool:
-	var query := PhysicsRayQueryParameters3D.create(from, to, Layers.WALLS)
+	var query := PhysicsRayQueryParameters3D.create(from, to, Layers.WALLS | Layers.FLOOR)
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 

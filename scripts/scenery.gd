@@ -145,3 +145,67 @@ static func hill(radius: float, height: float) -> Node3D:
 	var root := Node3D.new()
 	LowPoly.ball(root, radius, Vector3(0, -0.5, 0), LowPoly.mat(Color(0.56, 0.78, 0.5), 1.0), Vector3(1.0, height / radius, 0.7))
 	return root
+
+
+## Escalera mecánica: peldaños, laterales y pasamanos. El pie está en el origen y sube hacia +Z.
+static func escalator(run: float, rise: float, width: float) -> Node3D:
+	var root := Node3D.new()
+	var steps: int = roundi(rise / 0.2)
+	var depth: float = run / steps
+	var tread: Material = LowPoly.mat(Color(0.55, 0.54, 0.66))
+	var edge: Material = LowPoly.mat(Color(1.0, 0.8, 0.25))
+	for i: int in steps:
+		var top: float = rise * (i + 0.5) / steps
+		LowPoly.box(root, Vector3(width - 0.2, top, depth), Vector3(0, top * 0.5, (i + 0.5) * depth), tread)
+		LowPoly.box(root, Vector3(width - 0.2, 0.03, 0.05), Vector3(0, top + 0.005, i * depth + 0.03), edge)
+	var slope: float = -atan2(rise, run)
+	var length: float = Vector2(run, rise).length()
+	for side: float in [-1.0, 1.0]:
+		var middle := Vector3(side * width * 0.5, rise * 0.5, run * 0.5)
+		LowPoly.box(root, Vector3(0.1, 0.9, length), middle + Vector3(0, 0.4, 0), LowPoly.mat(Color(0.98, 0.72, 0.42)), Vector3(slope, 0, 0))
+		LowPoly.box(root, Vector3(0.16, 0.1, length + 0.3), middle + Vector3(0, 0.95, 0), LowPoly.mat(Color(0.25, 0.2, 0.34)), Vector3(slope, 0, 0))
+	return root
+
+
+## Barandilla de barrotes con pasamanos, centrada, a lo largo de X.
+static func railing(length: float) -> Node3D:
+	var root := Node3D.new()
+	var bar: Material = LowPoly.mat(Color(0.96, 0.95, 0.92))
+	LowPoly.box(root, Vector3(length, 0.1, 0.14), Vector3(0, 1.08, 0), LowPoly.mat(Color(0.98, 0.62, 0.35)))
+	LowPoly.box(root, Vector3(length, 0.08, 0.08), Vector3(0, 0.12, 0), bar)
+	var count: int = maxi(roundi(length / 0.4), 1)
+	for i: int in count + 1:
+		LowPoly.box(root, Vector3(0.05, 1.0, 0.05), Vector3(-length * 0.5 + length * i / count, 0.55, 0), bar)
+	return root
+
+
+## Máquina recreativa, con la pantalla hacia -Z.
+static func arcade(color: Color, screen: Color) -> Node3D:
+	var root := Node3D.new()
+	var body: Material = LowPoly.mat(color)
+	var dark: Material = LowPoly.mat(Color(0.18, 0.15, 0.27))
+	LowPoly.box(root, Vector3(0.76, 0.9, 0.74), Vector3(0, 0.45, 0), body)
+	LowPoly.box(root, Vector3(0.76, 1.0, 0.46), Vector3(0, 1.38, 0.14), body)
+	LowPoly.box(root, Vector3(0.7, 0.08, 0.36), Vector3(0, 0.95, -0.26), dark, Vector3(-0.2, 0, 0))
+	LowPoly.box(root, Vector3(0.62, 0.5, 0.04), Vector3(0, 1.33, -0.1), LowPoly.glow(screen, 1.4), Vector3(0.15, 0, 0))
+	LowPoly.box(root, Vector3(0.74, 0.2, 0.1), Vector3(0, 1.76, -0.12), LowPoly.glow(Color(1.0, 0.85, 0.45), 1.2))
+	LowPoly.cyl(root, 0.02, 0.14, Vector3(-0.18, 1.05, -0.28), dark)
+	LowPoly.ball(root, 0.045, Vector3(-0.18, 1.14, -0.28), LowPoly.mat(Color(0.95, 0.3, 0.3)))
+	for i: int in 3:
+		LowPoly.cyl(root, 0.035, 0.04, Vector3(0.02 + i * 0.11, 1.01, -0.28), LowPoly.mat([Color(0.3, 0.8, 0.5), Color(1.0, 0.8, 0.25), Color(0.35, 0.6, 1.0)][i]))
+	return root
+
+
+## Mesa de hockey de aire.
+static func air_hockey() -> Node3D:
+	var root := Node3D.new()
+	var side: Material = LowPoly.mat(Color(0.95, 0.42, 0.5))
+	LowPoly.box(root, Vector3(1.2, 0.16, 2.2), Vector3(0, 0.76, 0), side)
+	LowPoly.box(root, Vector3(1.04, 0.03, 2.04), Vector3(0, 0.845, 0), LowPoly.mat(Color(0.9, 0.97, 1.0)))
+	LowPoly.box(root, Vector3(1.04, 0.01, 0.05), Vector3(0, 0.866, 0), side)
+	for x: float in [-0.42, 0.42]:
+		for z: float in [-0.85, 0.85]:
+			LowPoly.box(root, Vector3(0.14, 0.7, 0.14), Vector3(x, 0.35, z), LowPoly.mat(Color(0.25, 0.2, 0.34)))
+	for z: float in [-0.7, 0.7]:
+		LowPoly.cyl(root, 0.09, 0.08, Vector3(0.1, 0.9, z), LowPoly.mat(Color(0.3, 0.6, 1.0)))
+	return root

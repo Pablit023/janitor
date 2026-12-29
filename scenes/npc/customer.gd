@@ -87,6 +87,10 @@ func _physics_process(delta: float) -> void:
 		return
 	if state != State.FALLEN and game.is_wet_at(global_position):
 		_fall_over()
+	# De día la gente abre sin más: si alguien ha echado la llave antes de tiempo, la quita.
+	var door: Door = _door_ahead()
+	if door != null:
+		door.set_closed.rpc(false)
 	match state:
 		State.FALLEN:
 			_wait -= delta

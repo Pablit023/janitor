@@ -33,7 +33,7 @@ var _marker: Label3D
 func _prepare() -> void:
 	_next_order = FIRST_ORDER
 	_reminders = [
-		[Shutter.CLOSING_TIME + 0.01, "Ya casi no quedan %ss. Cerrad las persianas de la calle antes de la noche." % game.map.visitor],
+		[Shutter.CLOSING_TIME + 0.01, "Ya casi no quedan %ss. Cerrad las persianas de la calle y, con la llave, las puertas que podáis." % game.map.visitor],
 		[0.8, "Quedan dos horas y media. ¿Habéis enchufado los walkies y las linternas en la garita?"],
 	]
 	_marker = Label3D.new()

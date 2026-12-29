@@ -367,6 +367,21 @@ def shaker(amp):
     return band(noise(0.05), 5000, 14000) * decay(int(SR * 0.05), 70) * amp
 
 
+def make_sfx_v08():
+    """Sonidos de la 0.8.0. Con su propio generador de ruido, para no cambiar los demás."""
+    own = np.random.default_rng(80)
+
+    def hiss(dur):
+        return own.uniform(-1, 1, int(SR * dur))
+
+    # Puerta con llave: chirrido corto, golpe de madera y vuelta de cerradura.
+    n = int(SR * 0.45)
+    creak = band(osc(260 + 90 * np.sin(2 * np.pi * 5 * t(0.45)), 0.45, "saw"), 300, 2600) * np.hanning(n) * 0.25
+    slam = osc(sweep(150, 60, 0.22), 0.22) * decay(int(SR * 0.22), 18) + band(hiss(0.22), 200, 1800) * decay(int(SR * 0.22), 30) * 0.7
+    click = band(hiss(0.03), 1800, 8000) * decay(int(SR * 0.03), 160)
+    save_wav("door", place([(0.0, creak), (0.42, slam), (0.72, click), (0.82, click * 0.8)], 1.0), 0.6)
+
+
 def rim():
     return (osc(1750, 0.03) * 0.7 + band(noise(0.03), 1500, 6000) * 0.5) * decay(int(SR * 0.03), 130)
 
@@ -485,9 +500,10 @@ if __name__ == "__main__":
     os.makedirs(os.path.join(OUT, "sfx"), exist_ok=True)
     os.makedirs(os.path.join(OUT, "music"), exist_ok=True)
     import sys
-    make_sfx_v06()
+    make_sfx_v08()
     if "--solo-nuevos" in sys.argv:
         raise SystemExit(0)
+    make_sfx_v06()
     make_sfx()
     make_day()
     make_lobby()

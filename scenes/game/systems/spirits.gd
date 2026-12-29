@@ -20,7 +20,6 @@ const REVIVE_RADIUS: float = 3.0
 const TRAPPED_SECONDS: float = 45.0
 ## Lo que tarda una aparición en poder atrapar a quien acaba de caer.
 const ESCAPE_SECONDS: float = 8.0
-const LAMP_TO_FLOOR: float = 3.0
 
 ## Segundos de encierro que le quedan a cada fantasma y enfriamientos. Solo en el anfitrión.
 var _trapped: Dictionary = {}
@@ -82,7 +81,7 @@ func request_flicker() -> void:
 	if lamp == null or not _cooldown_ready(player, "flicker", FLICKER_COOLDOWN):
 		return
 	_flicker.rpc(game.get_path_to(lamp))
-	_reward_scares(player, game.crime.scare_around(lamp.global_position + Vector3.DOWN * LAMP_TO_FLOOR, FLICKER_SCARE_RADIUS))
+	_reward_scares(player, game.crime.scare_around(game.floor_at(lamp.global_position), FLICKER_SCARE_RADIUS))
 
 
 ## Mover algo que haya cerca: hace ruido, asusta a los ladrones que estén al lado y atrae a las apariciones.

@@ -104,9 +104,11 @@ func pending_spills() -> int:
 
 ## Solo el anfitrión: alguien ensucia el suelo ahí. Devuelve la mancha, o null si ya no caben más.
 func spill_at(world_position: Vector3) -> Cleanable:
+	if not game.is_flat_at(world_position):
+		return null
 	for spill: Cleanable in _spills:
 		if not spill.is_pending():
-			spill.spill.rpc(Vector3(world_position.x, 0.0, world_position.z))
+			spill.spill.rpc(game.floor_at(world_position))
 			return spill
 	return null
 
@@ -117,7 +119,12 @@ func spill_at(world_position: Vector3) -> Cleanable:
 func request_pickup(pickup_path: NodePath) -> void:
 	var player: Player = _acting_player()
 	var pickup: ToolPickup = game.get_node_or_null(pickup_path) as ToolPickup
-	if player == null or pickup == null or not pickup.available or player.held_tool != ToolKind.Kind.NONE:
+	if player == null or pickup == null or not pickup.available:
+		return
+	if player.held_tool != ToolKind.Kind.NONE:
+		# Con algo en la mano, la escalera no se coge: se sube.
+		if pickup.kind == ToolKind.Kind.LADDER and _within_reach(player, pickup.global_position) and not pickup.holds(player):
+			player.teleport.rpc_id(player.peer_id(), pickup.ladder_top())
 		return
 	if ToolKind.is_delivery(pickup.kind) and game.phase != ShiftRules.Phase.DAY:
 		return
@@ -187,8 +194,12 @@ func drop_delivery(player: Player) -> void:
 		drop_tool(player)
 
 
+## Quien cae o se va lo suelta todo. La llave vuelve a su sitio, no vaya a quedarse dentro de una sala cerrada.
 func release_everything(player: Player) -> void:
+	var held: ToolPickup = player.held_pickup
 	drop_tool(player)
+	if held != null and held.kind == ToolKind.Kind.KEY:
+		held.set_available.rpc(true, held.home, 0)
 	_release_buckets(player)
 
 
@@ -225,7 +236,7 @@ func request_scrub(cleanable_path: NodePath, local_point: Vector3, seconds: floa
 		return
 	var better: String = Upgrades.SQUEEGEE if cleanable.kind == Cleanable.Kind.WINDOW else Upgrades.MOP
 	var speed: float = Upgrades.CLEANING_SPEED if game.has_upgrade(better) else 1.0
-	var finished: bool = cleanable.scrub(local_point, _spend_work(player, seconds) * speed)
+	var finished: bool = cleanable.scrub(local_point, _spend_work(player, seconds) * speed, _is_on_ladder(player))
 	cleanable.broadcast_state()
 	if not finished:
 		return
@@ -291,12 +302,12 @@ func request_wet_floor(world_point: Vector3, seconds: float) -> void:
 	var player: Player = _acting_player()
 	if player == null or not player.can_wet_floor() or not world_point.is_finite():
 		return
-	if absf(world_point.y) > FLOOR_TOLERANCE or not _within_reach(player, world_point):
+	if absf(world_point.y - game.floor_at(world_point).y) > FLOOR_TOLERANCE or not game.is_flat_at(world_point) or not _within_reach(player, world_point):
 		return
 	if not _work_done(player, "wet", seconds, WET_FLOOR_SECONDS):
 		return
 	var puddle: Puddle = _free_puddle()
-	puddle.activate.rpc(Vector3(world_point.x, 0.0, world_point.z), Puddle.LIFETIME)
+	puddle.activate.rpc(game.floor_at(world_point), Puddle.LIFETIME)
 	player.tool_state = ToolKind.MopState.DRY
 	game.sound_at("wet", world_point, -3.0)
 
@@ -352,6 +363,13 @@ func _consume_held(player: Player) -> ToolPickup:
 	return pickup
 
 
+func _is_on_ladder(player: Player) -> bool:
+	for node: Node in game.map.get_node("Tools").get_children():
+		if node is ToolPickup and (node as ToolPickup).holds(player):
+			return true
+	return false
+
+
 func _within_reach(player: Player, world_position: Vector3, extra: float = 0.0) -> bool:
 	return player.global_position.distance_to(world_position) <= MAX_INTERACT_DISTANCE + extra
 
@@ -378,14 +396,14 @@ func _spend_work(player: Player, seconds: float) -> float:
 
 ## Dónde dejar algo en el suelo: si hay una pared o un mueble por medio, delante de él, para no perderlo dentro.
 func _reachable_spot(player: Player, spot: Vector3) -> Vector3:
-	var from := Vector3(player.global_position.x, DROP_CHECK_HEIGHT, player.global_position.z)
-	var to := Vector3(spot.x, DROP_CHECK_HEIGHT, spot.z)
+	var from: Vector3 = player.global_position + Vector3.UP * DROP_CHECK_HEIGHT
+	var to := Vector3(spot.x, from.y, spot.z)
 	var way: Vector3 = (to - from).normalized()
 	var query := PhysicsRayQueryParameters3D.create(from, to + way * DROP_MARGIN, Layers.WALLS)
 	var hit: Dictionary = game.get_world_3d().direct_space_state.intersect_ray(query)
 	if not hit.is_empty():
 		to = from + way * maxf(from.distance_to(hit["position"]) - DROP_MARGIN, 0.0)
-	return Vector3(to.x, 0.0, to.z)
+	return game.floor_at(to)
 
 
 ## Acumula trabajo de una acción que tarda; true cuando llega a `needed` (y se reinicia).

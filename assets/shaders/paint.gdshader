@@ -8,6 +8,8 @@ uniform vec3 stripe : source_color = vec3(1.0);
 // Altura del zócalo pintado; 0 si la pared es de un solo color.
 uniform float band_height = 1.15;
 uniform bool bricks = false;
+// Altura del suelo de su planta.
+uniform float base = 0.0;
 
 const float STRIPE = 0.07;
 const vec2 BRICK = vec2(0.62, 0.24);
@@ -26,7 +28,7 @@ void vertex() {
 #include "res://assets/shaders/noise.gdshaderinc"
 
 void fragment() {
-	vec2 plane = vec2(abs(world_normal.x) > 0.5 ? world_position.z : world_position.x, world_position.y);
+	vec2 plane = vec2(abs(world_normal.x) > 0.5 ? world_position.z : world_position.x, world_position.y - base);
 	float soft = fwidth(world_position.y) + 0.0001;
 	vec3 color = upper;
 	if (band_height > 0.0) {

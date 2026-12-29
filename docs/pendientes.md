@@ -35,5 +35,5 @@ en `README.md` y las decisiones tomadas por el camino en la sección 13 de `docs
 ## Sin empezar (del diseño)
 
 - Steam: invitaciones y voz. Hace falta descargar GodotSteam y decidir el App ID.
-- Segunda planta del centro comercial, escalera para cristales altos y puertas con llave.
+- Ascensor del centro comercial.
 - Nombre definitivo del juego.

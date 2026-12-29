@@ -22,6 +22,8 @@ const SEEN_RADIUS: float = 28.0
 const DAZZLE_NEEDED: float = 1.0
 const DAZZLED_SECONDS: float = 5.0
 const SPAWN_REST: float = 4.0
+## Segundos ante una puerta cerrada hasta que la abre de un portazo.
+const DOOR_SECONDS: float = 4.0
 
 var mode: Mode = Mode.STALKER
 ## Mueble del que sale (replicado al aparecer): se esconde mientras ande por ahí.
@@ -36,6 +38,7 @@ var dazed: bool = false
 var _prop: Prop = null
 var _rest: float = SPAWN_REST
 var _dazzle: float = 0.0
+var _door_wait: float = 0.0
 var _goal: Vector3
 var _has_goal: bool = false
 var _prey: Player = null
@@ -107,7 +110,7 @@ func dazzle(power: float) -> void:
 func lure(world_position: Vector3) -> void:
 	if mode == Mode.PATROL and not dazed:
 		_prey = null
-		_goal = world_position
+		_goal = game.floor_at(world_position)
 		_has_goal = true
 		_repath = 0.0
 
@@ -124,10 +127,20 @@ func _physics_process(delta: float) -> void:
 		return
 	# Mientras descansa no atrapa: quien acaba de caer tiene tiempo de escapar.
 	game.spirits.trap_around(global_position, TRAP_RADIUS)
+	_push_door(delta)
 	if mode == Mode.STALKER:
 		_stalk(delta)
 	else:
 		_patrol(delta)
+
+
+## No sabe de llaves: se queda empujando y al final la puerta se abre de golpe.
+func _push_door(delta: float) -> void:
+	var door: Door = _door_ahead()
+	_door_wait = _door_wait + delta if door != null else 0.0
+	if _door_wait >= DOOR_SECONDS:
+		door.set_closed.rpc(false, true)
+		game.sound_at("shutter_bang", global_position + Vector3.UP, 6.0)
 
 
 func _stalk(delta: float) -> void:

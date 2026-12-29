@@ -133,12 +133,25 @@ func rest_arms() -> void:
 ## Frota como un jugador: siempre sobre un trozo que sigue sucio, hasta dejarlo limpio.
 func scrub_clean(cleanable: Cleanable) -> int:
 	me.global_position = cleanable.global_position
+	if cleanable.needs_ladder():
+		climb_ladder_at(cleanable.global_position)
 	var strokes: int = 0
 	while not cleanable.is_clean() and strokes < MAX_STROKES:
 		rest_arms()
 		game.chores.request_scrub(game.get_path_to(cleanable), cleanable.dirty_point(), 0.5)
 		strokes += 1
 	return strokes
+
+
+## Pone la escalera ahí y deja al jugador subido en ella.
+func climb_ladder_at(at: Vector3) -> ToolPickup:
+	for node: Node in game.map.get_node("Tools").get_children():
+		var tool: ToolPickup = node as ToolPickup
+		if tool != null and tool.kind == ToolKind.Kind.LADDER:
+			tool.set_available(true, at, 0)
+			me.global_position = tool.ladder_top()
+			return tool
+	return null
 
 
 func dunk() -> void:
@@ -148,7 +161,7 @@ func dunk() -> void:
 
 
 func use(station: Interactable) -> void:
-	me.global_position = station.use_point() * Vector3(1, 0, 1)
+	me.global_position = game.floor_at(station.use_point())
 	game.chores.request_interact(game.get_path_to(station))
 
 

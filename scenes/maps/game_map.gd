@@ -12,6 +12,9 @@ const DEFAULT_MAP: String = "mall"
 
 ## Salas con nombre, para que el jefe y los avisos digan dónde pasa algo: nombre -> Rect2 (x, z).
 @export var areas: Dictionary = {}
+## Lo mismo para la planta de arriba, que empieza a esta altura. Sin segunda planta no se usan.
+@export var upper_areas: Dictionary = {}
+@export var upper_from: float = INF
 ## Zonas de luz que se pueden dejar encendidas de noche: nombre -> Rect2 (x, z).
 @export var wings: Dictionary = {}
 ## Sonido del suceso musical de este mapa.
@@ -133,19 +136,28 @@ func camera_console() -> CameraConsole:
 	return _first_station(func(node: Node) -> bool: return node is CameraConsole) as CameraConsole
 
 
-## Persiana cerrada que corta el paso junto a ese punto, o null.
-func closed_shutter_near(world_position: Vector3, radius: float) -> Shutter:
-	for shutter: Shutter in shutters():
-		if shutter.closed and shutter.distance_to(world_position) < radius:
-			return shutter
+func doors() -> Array[Door]:
+	var list: Array[Door] = []
+	for node: Node in _children("Stations"):
+		if node is Door:
+			list.append(node)
+	return list
+
+
+## Persiana o puerta cerrada que corta el paso a quien anda por ahí hacia `heading`, o null.
+func barrier_ahead(world_position: Vector3, heading: Vector3, reach: float) -> Barrier:
+	for node: Node in _children("Stations"):
+		if node is Barrier and (node as Barrier).blocks(world_position, heading, reach):
+			return node
 	return null
 
 
 ## Nombre de la sala de ese punto, con su preposición ("en los aseos"), o vacío.
 func area_at(world_position: Vector3) -> String:
 	var spot := Vector2(world_position.x, world_position.z)
-	for area: String in areas:
-		if (areas[area] as Rect2).has_point(spot):
+	var level: Dictionary = upper_areas if world_position.y >= upper_from else areas
+	for area: String in level:
+		if (level[area] as Rect2).has_point(spot):
 			return area
 	return ""
 
